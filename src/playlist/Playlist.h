@@ -146,6 +146,7 @@ private:
     void GetParentPlaylistNames(std::list<std::string>& names);
     int ReloadPlaylist(void);
     void ReloadIfNeeded(void);
+    int ReloadInPlaceIfNeeded(void);
     void SwitchToMainPlaylist(void);
     void SwitchToLeadOut(void);
     bool IsStoppingGracefullyIn(const char* section);

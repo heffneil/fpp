@@ -989,6 +989,94 @@ void Playlist::ReloadIfNeeded(void) {
     }
 }
 
+// What an entry is in the playlist file, without the run-time state that
+// GetConfig() adds, so entries from two loads of the file can be compared.
+static Json::Value EntryIdentity(PlaylistEntryBase* entry) {
+    // Qualified: the overrides add elapsed times and other live values.
+    Json::Value id = entry->PlaylistEntryBase::GetConfig();
+    for (const char* key : { "isStarted", "isPlaying", "isFinished", "playCount", "deprecated" }) {
+        id.removeMember(key);
+    }
+    return id;
+}
+
+// The position to play next after a playing section was replaced: one past
+// the entry that just ended, wherever it is now.  If that entry was removed,
+// one past the nearest entry before it that is still there, or the start when
+// none is.  A row that appears more than once is told apart by its neighbors,
+// then by distance.
+static int NextPositionAfterEdit(const std::vector<Json::Value>& before, int ended, const std::vector<Json::Value>& after) {
+    for (int from = ended; from >= 0; from--) {
+        int best = -1;
+        int bestScore = -1;
+        for (int i = 0; i < (int)after.size(); i++) {
+            if (after[i] != before[from]) {
+                continue;
+            }
+            int score = 0;
+            if (from > 0 && i > 0 && after[i - 1] == before[from - 1]) {
+                score++;
+            }
+            if (from + 1 < (int)before.size() && i + 1 < (int)after.size() && after[i + 1] == before[from + 1]) {
+                score++;
+            }
+            if (score > bestScore || (score == bestScore && std::abs(i - from) < std::abs(best - from))) {
+                best = i;
+                bestScore = score;
+            }
+        }
+        if (best >= 0) {
+            return best + 1;
+        }
+    }
+    return 0;
+}
+
+/*
+ * Take up an edit to the playing playlist's file between two entries of the
+ * main playlist, instead of when the list next starts over.  Returns the
+ * main playlist position to play next (its size when the entry that ended is
+ * now the last), or -1 when nothing was reloaded.
+ *
+ * The caller must be done with the current entry: a reload retires it.
+ */
+int Playlist::ReloadInPlaceIfNeeded(void) {
+    std::unique_lock<std::recursive_mutex> lck(m_playlistMutex);
+
+    // A shuffled order has no place in the file to carry on from, and a
+    // playlist loaded or stopping by position counts rows of the file as it
+    // was.  Those keep waiting for the end of the list.
+    if (m_currentSection != &m_mainPlaylist || m_random > 0 || m_loadStartPos > 0 || m_loadStartPos == -2 ||
+        m_loadEndPos >= 0 || m_stopAtPos != -1 || m_sectionPosition >= (int)m_mainPlaylist.size() ||
+        !FileHasBeenModified()) {
+        return -1;
+    }
+
+    std::vector<Json::Value> before;
+    for (auto* e : m_mainPlaylist) {
+        before.push_back(EntryIdentity(e));
+    }
+    int ended = m_sectionPosition;
+
+    // Load() clears these; both belong to the pass being played, not the file.
+    bool globalPause = m_shouldStartGlobalPause;
+    bool warnedInstantLoop = m_warnedInstantLoop;
+
+    LogDebug(VB_PLAYLIST, "Playlist .json file has been modified, reloading playlist between entries\n");
+    if (!ReloadPlaylist()) {
+        LogErr(VB_PLAYLIST, "Error reloading playlist, continuing with existing copy.\n");
+        return -1;
+    }
+    m_shouldStartGlobalPause = globalPause;
+    m_warnedInstantLoop = warnedInstantLoop;
+
+    std::vector<Json::Value> after;
+    for (auto* e : m_mainPlaylist) {
+        after.push_back(EntryIdentity(e));
+    }
+    return NextPositionAfterEdit(before, ended, after);
+}
+
 /*
  *
  */
@@ -1767,7 +1855,9 @@ int Playlist::Process(void) {
             // handled internally to PlaylistEntryBranch
             m_sectionPosition++;
         } else {
-            m_sectionPosition++;
+            // currentEntry is retired when this reloads; don't use it after.
+            int next = ReloadInPlaceIfNeeded();
+            m_sectionPosition = (next >= 0) ? next : (m_sectionPosition + 1);
         }
 
         if (m_sectionPosition >= m_currentSection->size()) {
@@ -2543,10 +2633,11 @@ int Playlist::PlayImpl(const std::string& filename, const int position, const in
 
         // Only a fully loaded copy can be jumped within: SetPosition() indexes
         // the loaded entries, and a copy Load() trimmed (given a start and
-        // end item) no longer lines up with the playlist's positions.
+        // end item) no longer lines up with the playlist's positions.  Nor
+        // does one whose file was edited since, so that is loaded again.
         bool loadedWhole = ((m_loadStartPos == -1) || (m_loadStartPos == 0)) && (m_loadEndPos < 0);
         if ((m_filename == fullfilename) && (repeat == m_repeat) && m_currentSection && position >= 0 &&
-            loadedWhole && (endPosition < 0)) {
+            loadedWhole && (endPosition < 0) && !FileHasBeenModified()) {
             // the requested playlist is already running and loaded, we can jump right to the index
             PlaylistEntryBase* entry = CurrentEntry();
             if (entry && entry->IsPlaying()) {
@@ -2984,6 +3075,30 @@ void Playlist::NextItem(void) {
         // lead-out (or idle).
         StopOrSkipEntry(CurrentEntry());
         return;
+    }
+
+    // An edit made while this entry played counts from here, as it does when
+    // the entry ends by itself.  Next goes on to what the file lists now.
+    if (!waiting && !stoppingInMain && (m_currentSectionStr == "MainPlaylist") && FileHasBeenModified()) {
+        StopOrSkipEntry(CurrentEntry());
+        int next = ReloadInPlaceIfNeeded();
+        if (next >= 0) {
+            m_shouldStartGlobalPause = false;
+            if (next < (int)m_mainPlaylist.size()) {
+                next += m_leadIn.size();
+            } else if (m_repeat && m_mainPlaylist.size()) {
+                next = m_leadIn.size();
+            } else if (m_leadOut.size()) {
+                next = m_leadIn.size() + m_mainPlaylist.size();
+            } else {
+                SetIdle();
+                return;
+            }
+            m_sectionPosition = 0;
+            m_startPosition = next;
+            StartInternal(false);
+            return;
+        }
     }
 
     bool somewhereToGo = true;
