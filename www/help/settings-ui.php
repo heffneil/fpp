@@ -3,6 +3,7 @@
 
 <h4>User Interface</h4>
 <ul>
+    <li><b>Home Screen</b> (dropdown, Player mode) — What this device is for, which decides the page FPP opens on. <b>Show player</b> (default) = one simple page with the playlist, the schedule, and play and stop; everything else is behind its <b>Setup</b> button. <b>Advanced</b> = the Status page, with every menu. It only changes the screens: playlists, schedules and outputs stay as they are.</li>
     <li><b>Temporary User Interface Level</b> (button, when in Basic) — <b>Change to Advanced UI for 15 Minutes</b> unlocks Advanced fields for 15 minutes without permanently changing your level. While active you see <b>Advanced (~n min remaining)</b> and an <b>Exit Advanced Mode</b> button. Your saved preference stays Basic.</li>
     <li><b>User Interface Level</b> (dropdown) — How many settings the web UI shows. <b>Basic</b> = common settings. <b>Advanced</b> = most features. <b>Experimental</b> = rarely-needed/expert features that can affect performance. <b>Developer</b> = dev tools. Defaults to Basic. Reloads the UI on change.</li>
     <li><b>Theme</b> (dropdown) — <b>System Default</b> follows your browser/OS dark-mode preference; <b>Light</b> or <b>Dark</b> forces that theme regardless of the OS.</li>

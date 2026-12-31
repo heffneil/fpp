@@ -230,6 +230,22 @@ function MissingSetupSettings()
     return $missing;
 }
 
+// The home page of this device's role (the uiRole setting), or null when the
+// role opens on the Status page.  A role has its own page when there is a file
+// home/<role>.php: a new role is that file plus an option on uiRole in
+// settings.json.  A Remote plays what its player tells it to, so the pages that
+// start and schedule playlists are for players only.
+function RoleHomePage()
+{
+    global $settings;
+    $role = $settings['uiRole'] ?? '';
+    if (($settings['fppMode'] ?? '') !== 'player' || !is_string($role) || !preg_match('/^[a-z]+$/', $role)) {
+        return null;
+    }
+    $page = __DIR__ . '/home/' . $role . '.php';
+    return is_file($page) ? $page : null;
+}
+
 // The host the cape pages send the SoC serial, order ID and account password
 // to when signing an EEPROM or redeeming a voucher.  A developer override in
 // the settings file; anything but a plain host[:port] falls back to the real

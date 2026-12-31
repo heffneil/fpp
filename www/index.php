@@ -7,6 +7,15 @@
     require_once 'config.php';
     require_once 'common.php';
 
+    // The role this device has (Settings > UI > Home Screen) can have its own
+    // home page. It finishes this document; the Status page below stays
+    // reachable as index.php?view=status.
+    $roleHomePage = (($_GET['view'] ?? '') === 'status') ? null : RoleHomePage();
+    if ($roleHomePage !== null) {
+        include $roleHomePage;
+        exit(0);
+    }
+
     include 'playlistEntryTypes.php';
     include 'common/menuHead.inc';
     ?>

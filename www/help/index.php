@@ -1,5 +1,5 @@
 <h3>Status Page</h3>
-<p>The Status page is the dashboard of FPP. It shows what the player is doing right now, the health of the system, and the controls you use most often. The content changes with <b>FPP Mode</b>: <b>Player</b> shows scheduler and playlist controls, <b>Remote</b> shows sync status from its Player. A warning banner at the top and the header icons show storage, update availability and FPPD restart/reboot needs.</p>
+<p>The Status page is the dashboard of FPP. It shows what the player is doing right now, the health of the system, and the controls you use most often. The content changes with <b>FPP Mode</b>: <b>Player</b> shows scheduler and playlist controls, <b>Remote</b> shows sync status from its Player. When <b>Home Screen</b> (Settings → UI) is <b>Show player</b>, FPP opens on a simpler page instead and this one is <b>Status/Control → Status Page</b>. A warning banner at the top and the header icons show storage, update availability and FPPD restart/reboot needs.</p>
 
 <h4>Header warnings and banners</h4>
 <ul>

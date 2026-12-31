@@ -291,7 +291,8 @@ var keyBindingsPresetNames = null;
 var keyBindingsCapturing = null;
 
 var keyBindingsPages = [
-    ['index.php', 'Status'],
+    ['index.php', 'Home'],
+    ['index.php?view=status', 'Status'],
     ['currentmonitor.php', 'Port Status'],
     ['system-stats.php', 'System Stats'],
     ['troubleshooting.php', 'Troubleshooting'],

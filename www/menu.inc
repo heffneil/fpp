@@ -27,58 +27,7 @@ if ($pageFile == 'plugin.php' && !empty($pluginName) && !empty($_GET['page']) &&
 </script>
 
 <?php require_once(dirname(__FILE__) . "/config.php"); ?>
-<?php
-function list_plugin_entries($menu)
-{
-    global $pluginDirectory;
-    $menukey = $menu;
-    if ($menu == "output") {
-        $menukey = "input-output";
-    }
-    if ($menu && file_exists($pluginDirectory)) {
-        $handle = opendir($pluginDirectory);
-        if ($handle) {
-            $first = 1;
-            while (($plugin = readdir($handle)) !== false) {
-                if (!in_array($plugin, array('.', '..'))) {
-                    // Old naming convention ${MENU}_menu.inc
-                    if (file_exists($pluginDirectory . "/" . $plugin . "/" . $menu . "_menu.inc")) {
-                        if ($first) {
-                            $first = 0;
-                            echo '<h6 class="dropdown-header">- - - - - - - Plugins - - - - - - -</h6>';
-                        }
-
-                        ob_start();
-                        -include_once($pluginDirectory . "/" . $plugin . "/" . $menu . "_menu.inc");
-                        $buffer = ob_get_clean();
-                        $buffer = str_replace(array("<li>", "</li>", "</li\n>"), "", $buffer);
-                        $buffer = str_replace("<a ", "<a class=\"dropdown-item\" ", $buffer);
-                        $buffer = str_replace("plugin.php?plugin", "plugin.php?_menu=" . $menukey . "&plugin", $buffer);
-                        echo $buffer;
-                    }
-
-                    // New single menu.inc file which has some logic in it to display relevant menus.
-                    // See the example in the fpp-plugin-Template plugin
-                    if (file_exists($pluginDirectory . "/" . $plugin . "/menu.inc")) {
-                        ob_start();
-                        -include($pluginDirectory . "/" . $plugin . "/menu.inc");
-                        $buffer = ob_get_clean();
-                        $buffer = str_replace(array("<li>", "</li>"), "", $buffer);
-                        $buffer = str_replace("<a ", "<a class=\"dropdown-item\" ", $buffer);
-                        $buffer = str_replace("plugin.php?plugin", "plugin.php?_menu=" . $menukey . "&plugin", $buffer);
-                        if ($first && !empty($buffer)) {
-                            $first = 0;
-                            echo '<h6 class="dropdown-header">- - - - - - - Plugins - - - - - - -</h6>';
-                        }
-
-                        echo $buffer;
-                    }
-                }
-            }
-        }
-    }
-}
-?>
+<?php require_once(dirname(__FILE__) . "/common/pluginMenu.inc"); ?>
 
 <div class="header">
     <div class="headerLeft">
@@ -457,7 +406,10 @@ function list_plugin_entries($menu)
                             </a>
                             <div class="dropdown-menu dropdown-with-icons"
                                 aria-labelledby="navbarDropdownMenuLinkStatus">
-                                <a class="dropdown-item" href="index.php"><i class="fas fa-info"></i> Status Page</a>
+                                <? if (RoleHomePage() !== null) { ?>
+                                    <a class="dropdown-item" href="index.php"><i class="fas fa-home"></i> Home</a>
+                                <? } ?>
+                                <a class="dropdown-item" href="index.php?view=status"><i class="fas fa-info"></i> Status Page</a>
                                 <?
                                 if (isset($settings['cape-info']) && isset($settings['cape-info']['provides']) && in_array("currentMonitoring", $settings['cape-info']['provides'])) {
                                     echo "<a class='dropdown-item' href='currentmonitor.php'><i class='fas fa-bolt'></i> Port Status</a>";
