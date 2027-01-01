@@ -1,11 +1,11 @@
 <h3>Show Player Home</h3>
-<p>This page runs a show: the playlist, the schedule, and play and stop. Every other FPP page is behind <b>Setup</b>. You see it when <b>Home Screen</b> is set to <b>Show player</b> and this device is in Player mode; a device in Remote mode opens on the Status page.</p>
+<p>This page runs a show: the playlist, the schedule, and play and stop. Every other FPP page is behind <b>Setup</b>. You see it when <b>Device Role</b> is set to <b>Show player</b> and this device is in Player mode; a device in Remote mode opens on the Status page.</p>
 
 <h4>Top of the page</h4>
 <ul>
     <li><b>Status</b>: what is playing, how long it stays on and what the schedule starts next. Warnings, and settings that need a restart or reboot, show up below it.</li>
     <li><b>Other controllers</b>: how many other devices this player has heard from in the last two hours. Opens <b>MultiSync</b>.</li>
-    <li><b>Setup</b>: every other page, with a search box. <b>Show advanced pages</b> adds the ones most shows never need. <b>Home screen</b> at the bottom changes the page FPP opens on, and <b>Restart FPP</b>, <b>Reboot</b> and <b>Shut down</b> ask before they do anything.</li>
+    <li><b>Setup</b>: every other page, with a search box. <b>Show advanced pages</b> adds the ones most shows never need. <b>Device Role</b> at the bottom changes what this device is for, and <b>Restart FPP</b>, <b>Reboot</b> and <b>Shut down</b> ask before they do anything.</li>
 </ul>
 
 <h4>Tonight</h4>

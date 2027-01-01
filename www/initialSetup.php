@@ -175,6 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
     require_once('privacyDisclosures.inc');
     require_once('privacyTable.inc');
     require_once('privacyConsent.inc');
+    require_once('common/deviceRole.inc');
     include 'common/menuHead.inc';
 
     // Populates $settingInfos / $settingGroups. PrintSettingGroup() calls this
@@ -217,6 +218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
     ?>
     <script src="js/fpp-backup-filecopy.js?ref=<?= filemtime('js/fpp-backup-filecopy.js'); ?>"></script>
     <script src="js/fpp-privacy-table.js?ref=<?= filemtime('js/fpp-privacy-table.js'); ?>"></script>
+    <script src="js/fpp-device-role.js?ref=<?= filemtime('js/fpp-device-role.js'); ?>"></script>
     <script>
         fppFileCopy.config = {
             direction: '#fileCopyDirection',
@@ -649,6 +651,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
                 return true;
             }
             if (n === 2) {
+                if (!DeviceRole.answer()) {
+                    alert($('#uiRole').val() === '' ? 'Please choose what this device is for.' :
+                        'Please choose whether this tune-to is part of a show.');
+                    return false;
+                }
                 var host = $('#HostName').val();
                 if (host === '' || !/^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])$/.test(host)) {
                     alert('Host names must contain only letters, numbers and hyphens, and must begin and end with a letter or number.');
@@ -1017,6 +1024,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
             });
         }
 
+        // The role decides the FPP mode, so the mode itself is only asked of a
+        // device that has no particular role (Advanced).
+        function applyDeviceRole(answer) {
+            // An answer that was changed takes its settings with it.
+            delete pendingSettings['uiRole'];
+            delete pendingSettings['MultiSyncEnabled'];
+            $('#fppModeRow').toggleClass('d-none', !answer || 'fppMode' in answer);
+            $.each(answer || {}, function (key, value) {
+                pendingSettings[key] = value;
+                settings[key] = value;
+            });
+            if (answer && answer.fppMode) {
+                $('#fppMode').val(answer.fppMode);
+            }
+        }
+
         function finishSetup() {
             // Field-level validation is done by validateSetupStep(4) when leaving
             // the security step, so a typo is caught where it was made rather
@@ -1302,6 +1325,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
                 savePut('rebootFlag', '1', true, done);
             }
 
+            // fppd reads its mode, and whether it sends sync, when it starts.
+            // Without this the role chosen here took effect only after some
+            // later restart.  The home page's restart banner does the asking.
+            function saveRestartFlagThen(done) {
+                var modeNow = <?= json_encode($settings['fppMode']) ?>;
+                var syncNow = <?= json_encode((string) ($settings['MultiSyncEnabled'] ?? '0')) ?>;
+                var changed = (pendingSettings['fppMode'] && pendingSettings['fppMode'] !== modeNow) ||
+                    (pendingSettings['MultiSyncEnabled'] === '0' && syncNow === '1');
+                if (failedSettings.length > 0 || !changed || settings['restartFlag'] == 1) {
+                    done();
+                    return;
+                }
+                savePut('restartFlag', '2', true, done);
+            }
+
             // Record a "no password" answer.  It is only applied when it turns off
             // a password the settings file says is on: otherwise nothing changes,
             // and applying it would only rewrite the Apache config, or reset the
@@ -1372,7 +1410,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
                             saveHostNameThen(function () {
                                 saveSSHKeysThen(function () {
                                     saveRebootFlagThen(function () {
-                                        recordConsentThen(saveCompletionAndPasswords);
+                                        saveRestartFlagThen(function () {
+                                            recordConsentThen(saveCompletionAndPasswords);
+                                        });
                                     });
                                 });
                             });
@@ -1530,6 +1570,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
                 }
             });
 
+            applyDeviceRole(DeviceRole.watch(applyDeviceRole));
+
             $('#uiLevel').on('change', updateSSHKeysVisibility);
             updateSSHKeysVisibility();
             originalSSHKeys = $('#setupSSHKeys').val() || '';
@@ -1615,6 +1657,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
                         <div class="setupStep d-none" data-step="2">
                             <p class="text-muted">What this player is and how it presents itself.</p>
                             <?
+                            echo "<div class='container-fluid settingsTable settingsGroupTable'>\n";
+                            PrintDeviceRole(true);
+                            echo "</div>\n";
                             PrintSettingGroup('initialSetup', '', '', 1, '', '', false);
                             ?>
                         </div>

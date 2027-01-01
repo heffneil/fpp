@@ -1,9 +1,20 @@
 <h3>User Interface</h3>
 <p>Changes appearance and which advanced controls you see. No reboot is needed for most; UI-level changes reload the UI.</p>
 
+<h4>Device Role</h4>
+<ul>
+    <li><b>Device Role</b> (dropdown) — What this device is for. First-time setup asks the same question. It decides the page FPP opens on and the FPP mode, and it never deletes playlists, schedules or outputs. Changing the mode needs an FPPD restart, and you are asked first.
+        <ul>
+            <li><b>Show player</b> = Player mode. FPP opens on one simple page with the playlist, the schedule, and play and stop.</li>
+            <li><b>Matrix</b> and <b>Controller</b> = Remote mode, in sync with the show player. They open on the Status page.</li>
+            <li><b>Tune-to</b> = a sign with the radio station. It asks one more question, below, and opens on the Status page.</li>
+            <li><b>Advanced</b> = the mode stays as it is. FPP opens on the Status page.</li>
+        </ul></li>
+    <li><b>Is it part of a show?</b> (Tune-to only) — <b>Yes</b> = Remote mode, in sync with the show player. <b>No</b> = Player mode, running its own sequences; <b>Send MultiSync Packets</b> is turned off so that the sign cannot take over devices that follow a show player.</li>
+</ul>
+
 <h4>User Interface</h4>
 <ul>
-    <li><b>Home Screen</b> (dropdown, Player mode) — What this device is for, which decides the page FPP opens on. <b>Show player</b> (default) = one simple page with the playlist, the schedule, and play and stop; everything else is behind its <b>Setup</b> button. <b>Advanced</b> = the Status page, with every menu. It only changes the screens: playlists, schedules and outputs stay as they are.</li>
     <li><b>Temporary User Interface Level</b> (button, when in Basic) — <b>Change to Advanced UI for 15 Minutes</b> unlocks Advanced fields for 15 minutes without permanently changing your level. While active you see <b>Advanced (~n min remaining)</b> and an <b>Exit Advanced Mode</b> button. Your saved preference stays Basic.</li>
     <li><b>User Interface Level</b> (dropdown) — How many settings the web UI shows. <b>Basic</b> = common settings. <b>Advanced</b> = most features. <b>Experimental</b> = rarely-needed/expert features that can affect performance. <b>Developer</b> = dev tools. Defaults to Basic. Reloads the UI on change.</li>
     <li><b>Theme</b> (dropdown) — <b>System Default</b> follows your browser/OS dark-mode preference; <b>Light</b> or <b>Dark</b> forces that theme regardless of the OS.</li>

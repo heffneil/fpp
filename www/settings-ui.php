@@ -169,8 +169,14 @@ if ($uiLevelOverrideActive || intval($settings['uiLevel']) < 1) {
     }
     $uiLevelTogglePrepend .= "</div></div>";
 }
+require_once 'common/deviceRole.inc';
+echo "<h2>Device Role</h2>\n<div class='container-fluid settingsTable settingsGroupTable'>\n";
+PrintDeviceRole();
+echo "</div>\n";
 PrintSettingGroup('ui', "", $uiLevelTogglePrepend);
 ?>
+<script src="js/fpp-device-role.js?ref=<?= filemtime('js/fpp-device-role.js'); ?>"></script>
+<script>DeviceRole.saveOnChange();</script>
 
 
             <h2>UI Password</h2>

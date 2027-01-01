@@ -365,7 +365,6 @@
 		"ui": {
 			"description": "User Interface",
 			"settings": [
-				"uiRole",
 				"uiLevel",
 				"themeOverride",
 				"showAllOptions",
@@ -3437,19 +3436,19 @@
 		},
 		"uiRole": {
 			"name": "uiRole",
-			"description": "Home Screen",
-			"tip": "What this device is for, which decides the page FPP opens on.  'Show player' is a simple page with the playlist, the schedule and the play and stop controls; everything else is behind its Setup button.  'Advanced' opens on the Status page, with every menu.  Changing it only changes the screens: playlists, schedules and outputs stay as they are.  A device in Remote mode always opens on the Status page.",
+			"description": "Device Role",
+			"tip": "What this device is for. It decides the page FPP opens on and whether FPP runs in Player or Remote mode. Changing it deletes nothing.",
 			"gatherStats": true,
 			"reboot": 0,
 			"restart": 0,
 			"reloadUI": 1,
 			"default": "show",
-			"fppModes": [
-				"player"
-			],
 			"type": "select",
 			"options": {
 				"Show player": "show",
+				"Matrix": "matrix",
+				"Tune-to": "tuneto",
+				"Controller": "controller",
 				"Advanced": "advanced"
 			}
 		},

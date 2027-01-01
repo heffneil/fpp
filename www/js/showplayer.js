@@ -1188,10 +1188,7 @@ $('setupMore').addEventListener('click', e => {
 	e.currentTarget.setAttribute('aria-pressed', String(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
 	filterSetup();
 });
-$('role').addEventListener('change', act(async () => {
-	await api('settings/uiRole', 'PUT', $('role').value);
-	location.reload();
-}));
+DeviceRole.saveOnChange();
 $('help').addEventListener('click', act(openHelp));
 document.querySelectorAll('[data-power]').forEach(b => b.addEventListener('click', () => power(b.dataset.power)));
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));

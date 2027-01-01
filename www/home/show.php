@@ -90,8 +90,7 @@ if (count($pluginLinks)) {
     $setupGroups = array_slice($setupGroups, 0, 1) + array('Plugin pages' => $pluginLinks) + $setupGroups;
 }
 
-LoadSettingInfos();
-$roles = $settingInfos['uiRole']['options'];
+require_once 'common/deviceRole.inc';
 
 // Trouble that stops things being saved. The Status page has the details.
 $storageProblem = '';
@@ -117,6 +116,7 @@ $pageData = array(
     <link rel="stylesheet" href="<?= VersionedAssetURL('css/fpp-dark.css') ?>">
     <link rel="stylesheet" href="<?= VersionedAssetURL('css/showplayer.css') ?>">
     <script>const SHOW_PLAYER = <?= json_encode($pageData, JSON_HEX_TAG) ?>;</script>
+    <script defer src="<?= VersionedAssetURL('js/fpp-device-role.js') ?>"></script>
     <script defer src="<?= VersionedAssetURL('js/showplayer.js') ?>"></script>
 </head>
 
@@ -211,12 +211,7 @@ $pageData = array(
             <button type="button" id="setupMore" class="btn btn-secondary my-3" aria-pressed="false">Show advanced pages</button>
         </div>
         <div class="border-top p-3">
-            <label class="d-flex align-items-center gap-2 mb-3"><span class="fw-semibold text-nowrap">Home screen</span>
-                <select id="role" class="form-select">
-                    <? foreach ($roles as $name => $value) { ?>
-                        <option value="<?= htmlspecialchars($value, ENT_QUOTES) ?>" <?= $value == $settings['uiRole'] ? 'selected' : '' ?>><?= htmlspecialchars($name) ?></option>
-                    <? } ?>
-                </select></label>
+            <div class="mb-3"><? PrintDeviceRole(); ?></div>
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-secondary" data-power="restart">Restart FPP</button>
                 <? if (!$isMac) { ?>
