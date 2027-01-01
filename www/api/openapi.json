@@ -136,6 +136,9 @@
       "name": "sequence"
     },
     {
+      "name": "sequences"
+    },
+    {
       "name": "settings"
     },
     {
@@ -9450,6 +9453,40 @@
                   "status": "OK",
                   "SequenceName": "single_line.fseq",
                   "startSecond": "9"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sequences/show": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "summary": "Sequences the show needs here",
+        "description": "For a device in Remote mode: asks the show player it follows for the sequences its schedule plays (every playlist, when nothing is scheduled), and says which of them this device has. A remote plays its own copy of each. The show player is the one that sent the last sync packet, or else the only player on the network. It is only read.",
+        "responses": {
+          "200": {
+            "description": "`reason` is set, and `sequences` empty, when the list is not known: `no-player` or `unreachable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "player": {
+                    "address": "192.168.1.10",
+                    "hostname": "ShowPlayer"
+                  },
+                  "reason": "",
+                  "sequences": [
+                    {
+                      "name": "Carol of the Bells",
+                      "here": true
+                    }
+                  ]
                 }
               }
             }

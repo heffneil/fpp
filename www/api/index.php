@@ -300,6 +300,7 @@ dispatch_post('/remoteAction', 'remoteAction');
 dispatch_get('/geoip', 'GetGeoIP');
 
 dispatch_get('/sequence', 'GetSequences');
+dispatch_get('/sequences/show', 'GetShowSequences');
 dispatch_get('/sequence/current/step', 'GetSequenceStep');
 dispatch_get('/sequence/current/stop', 'GetSequenceStop');
 dispatch_get('/sequence/current/togglePause', 'GetSequenceTogglePause');

@@ -1,5 +1,5 @@
 <h3>Show Player Home</h3>
-<p>This page runs a show: the playlist, the schedule, and play and stop. Every other FPP page is behind <b>Setup</b>. You see it when <b>Device Role</b> is set to <b>Show player</b> and this device is in Player mode; a device in Remote mode opens on the Status page.</p>
+<p>This page runs a show: the playlist, the schedule, and play and stop. Every other FPP page is behind <b>Setup</b>. You see it when <b>Device Role</b> is set to <b>Show player</b> and this device is in Player mode; a device in Remote mode opens on another page.</p>
 
 <h4>Top of the page</h4>
 <ul>
@@ -9,11 +9,11 @@
 </ul>
 
 <h4>Tonight</h4>
-<p>What really plays through the evening, for tonight and the next six days. Where shows overlap, only the one that wins is drawn. Red is on now, and the line is the time now. Click a show to change it.</p>
+<p>What really plays through the evening, for tonight and the next six days. Where shows overlap, only the one that wins is drawn. The highlighted one is on now, and the line is the time now. Click a show to change it.</p>
 
 <h4>Playlist</h4>
 <ul>
-    <li><b>Playlist names</b>: which playlist you are looking at. The one marked <b>On</b> is playing. The plus button makes a new one.</li>
+    <li><b>Playlist names</b>: which playlist you are looking at. The one with a dot is playing. The plus button makes a new one.</li>
     <li><b>Repeat</b> (the two arrows): whether the playlist starts over at its end. On the playlist that is playing it takes effect right away. The schedule has its own repeat setting for each show.</li>
     <li><b>Add songs</b>: pick any number of sequences, or music and videos that have no sequence. A sequence brings its audio with it: the file it names, or one with the same name. You can also add a pause.</li>
     <li><b>The grip</b> at the left of a row: drag it to move the row, or select it and use the up and down arrow keys.</li>

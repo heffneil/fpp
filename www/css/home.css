@@ -1,0 +1,509 @@
+/* The home pages (home/*.php): their palette, and the layout Bootstrap has no
+   utility for: the fixed-height app frame with scrolling panels, the timeline,
+   the drag row, the port grid and the drawer. */
+
+/* The palette. Everything else takes its colors from these, mostly through the
+   Bootstrap variables below. Teal (primary) is for actions, for what is selected
+   and for what is playing; red and amber only ever mean trouble. */
+.home {
+	--home-page: #eef1f2;
+	--home-panel: #ffffff;
+	--home-raised: #e2e9eb;
+	--home-line: #cfd8db;
+	--home-edge: #7d8792;
+	--home-ink: #1b1d27;
+	--home-mute: #565a69;
+	--home-accent: #0b6f69;
+	--home-on-accent: #ffffff;
+	--home-trouble: #c01a1a;
+	--home-caution: #8a5300;
+	--home-good: #2b7a36;
+	--home-focus: #1a5fd0;
+}
+
+[data-bs-theme='dark'] .home {
+	--home-page: #06090f;
+	--home-panel: #0e141c;
+	--home-raised: #19242e;
+	--home-line: #263440;
+	--home-edge: #647786;
+	--home-ink: #f4f7f9;
+	--home-mute: #b3bec8;
+	--home-accent: #35b8ac;
+	--home-on-accent: #04120f;
+	--home-trouble: #ff8f89;
+	--home-caution: #ffc266;
+	--home-good: #7ad486;
+	--home-focus: #9cc3ff;
+}
+
+[data-bs-theme] body.home {
+	--bs-body-bg: var(--home-panel);
+	--bs-body-color: var(--home-ink);
+	--bs-secondary-color: var(--home-mute);
+	--bs-secondary-bg: var(--home-line);
+	--bs-tertiary-bg: var(--home-raised);
+	--bs-border-color: var(--home-line);
+	--bs-border-color-translucent: var(--home-line);
+	--bs-link-color: var(--home-accent);
+	--bs-link-hover-color: var(--home-accent);
+	--bs-heading-color: inherit;
+	background-color: var(--home-page);
+	color: var(--home-ink);
+}
+
+/* Bootstrap compiles these from rgb triplets or fixed colors, so a variable
+   alone does not reach them. */
+.home .bg-body { background-color: var(--home-panel) !important; }
+.home .bg-body-secondary,
+.home .bg-body-tertiary { background-color: var(--home-raised) !important; }
+.home .text-body { color: var(--home-ink) !important; }
+.home .text-primary { color: var(--home-accent) !important; }
+.home .text-danger { color: var(--home-trouble) !important; }
+.home .text-warning { color: var(--home-caution) !important; }
+.home .text-success { color: var(--home-good) !important; }
+
+.home .btn {
+	--bs-btn-border-radius: 0.625rem;
+	--bs-btn-color: var(--home-ink);
+	--bs-btn-hover-color: var(--home-ink);
+	--bs-btn-active-color: var(--home-ink);
+	--bs-btn-hover-bg: var(--home-line);
+	--bs-btn-active-bg: var(--home-line);
+	--bs-btn-hover-border-color: transparent;
+	--bs-btn-active-border-color: transparent;
+	--bs-btn-disabled-border-color: transparent;
+}
+
+.home .btn-secondary {
+	--bs-btn-bg: var(--home-raised);
+	--bs-btn-border-color: transparent;
+	--bs-btn-disabled-bg: var(--home-raised);
+	--bs-btn-disabled-color: var(--home-ink);
+	--bs-btn-disabled-border-color: transparent;
+}
+
+.home .btn-outline-secondary {
+	--bs-btn-border-color: var(--home-line);
+	--bs-btn-active-border-color: var(--home-line);
+}
+
+.home .btn-primary,
+.home .btn-danger {
+	--bs-btn-bg: var(--home-accent);
+	--bs-btn-color: var(--home-on-accent);
+	--bs-btn-hover-bg: var(--home-accent);
+	--bs-btn-hover-color: var(--home-on-accent);
+	--bs-btn-active-bg: var(--home-accent);
+	--bs-btn-active-color: var(--home-on-accent);
+	--bs-btn-disabled-bg: var(--home-accent);
+	--bs-btn-disabled-color: var(--home-on-accent);
+	--bs-btn-border-color: transparent;
+	--bs-btn-disabled-border-color: transparent;
+}
+
+.home .btn-danger {
+	--bs-btn-bg: var(--home-trouble);
+	--bs-btn-hover-bg: var(--home-trouble);
+	--bs-btn-active-bg: var(--home-trouble);
+}
+
+.home .btn-primary:hover,
+.home .btn-danger:hover { filter: brightness(1.1); }
+
+.home :focus-visible {
+	outline: 3px solid var(--home-focus);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.home .card {
+	--bs-card-border-radius: 1rem;
+	--bs-card-inner-border-radius: 1rem;
+	--bs-card-border-color: var(--home-line);
+	--bs-card-bg: var(--home-panel);
+	box-shadow: none;
+}
+
+.home .alert-warning,
+.home .alert-danger {
+	--bs-alert-color: var(--home-ink);
+	--bs-alert-bg: var(--home-panel);
+	--bs-alert-border-color: var(--home-caution);
+}
+
+/* A link made into a button keeps the button's color in an alert */
+.home .alert a.btn { color: var(--bs-btn-color); }
+.home .alert-danger { --bs-alert-border-color: var(--home-trouble); }
+
+.home .dropdown-menu { --bs-dropdown-bg: var(--home-raised); --bs-dropdown-border-color: var(--home-edge); }
+.home .dropdown-item {
+	--bs-dropdown-link-hover-bg: var(--home-line);
+	--bs-dropdown-link-hover-color: var(--home-ink);
+	--bs-dropdown-link-active-bg: var(--home-line);
+	--bs-dropdown-link-active-color: var(--home-ink);
+}
+
+.home .form-control,
+.home .form-select { border-color: var(--home-edge); }
+
+.home input[type='checkbox'],
+.home input[type='radio'],
+.home input[type='range'] { accent-color: var(--home-accent); }
+.home .form-check-input:checked {
+	background-color: var(--home-accent);
+	border-color: var(--home-accent);
+}
+.home .form-range::-webkit-slider-thumb { background-color: var(--home-accent); }
+.home .form-range::-moz-range-thumb { background-color: var(--home-accent); }
+
+.home .progress { --bs-progress-bg: var(--home-line); --bs-progress-bar-bg: var(--home-accent); --bs-progress-height: 0.4rem; }
+
+/* A short state in words, with a rim in its own color */
+.home-pill {
+	display: inline-block;
+	padding: 0.1rem 0.6rem;
+	border: 1px solid currentColor;
+	border-radius: 99px;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.home {
+	height: 100dvh;
+	min-height: 30rem;
+	overflow: hidden;
+}
+
+.home main,
+.home-shrink,
+.home main > section {
+	min-width: 0;
+	min-height: 0;
+}
+
+/* Touch size for the controls used outdoors in the dark, on a phone */
+.home .btn:not(.btn-close) {
+	min-height: 2.75rem;
+	min-width: 2.75rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+.home .btn.d-none {
+	display: none;
+}
+
+.home-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+
+.home-lists {
+	overflow-x: auto;
+	scrollbar-width: none;
+	min-width: 12rem;
+}
+
+.home-lists > .btn {
+	flex: none;
+	white-space: nowrap;
+}
+
+.home-schedule {
+	flex: 0 0 26rem;
+}
+
+.home-strip {
+	position: relative;
+	height: 3rem;
+	background: var(--home-page);
+}
+
+.home-block { border-color: var(--home-page) !important; }
+
+/* left and width are set from the times of the show */
+.home .home-strip .btn:not(.btn-close) {
+	position: absolute;
+	inset-block: 0;
+	display: block;
+	min-width: 0;
+}
+
+.home-strip-now {
+	position: absolute;
+	inset-block: -0.3rem;
+	width: 3px;
+	background: var(--home-ink);
+}
+
+.home-grip {
+	cursor: grab;
+	touch-action: none;
+}
+
+.home-row {
+	min-height: 3rem;
+}
+
+.home-now {
+	flex-basis: 20rem;
+	min-width: 0;
+}
+
+.home-volume {
+	width: 13rem;
+}
+
+.home-volume output {
+	width: 2rem;
+}
+
+.home-toast {
+	position: fixed;
+	inset-inline: 0;
+	bottom: 7rem;
+	margin-inline: auto;
+	width: max-content;
+	max-width: calc(100% - 2rem);
+	z-index: var(--fpp-z-tooltip);
+}
+
+.home-dialog {
+	width: 34rem;
+	max-width: calc(100% - 1rem);
+	max-height: calc(100% - 1rem);
+}
+
+.home-dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.home-dialog > form {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.home-drawer {
+	width: 29rem;
+	max-width: 100%;
+	height: 100%;
+	max-height: none;
+	margin: 0 0 0 auto;
+	padding: 0;
+	border: 0;
+}
+
+.home-drawer[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.home dialog::backdrop {
+	background: var(--bs-black);
+	opacity: 0.6;
+}
+
+.home-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.375rem;
+}
+
+/* One panel at a time where two don't fit */
+@media (max-width: 991.98px) {
+	.home [data-panel]:not(.active) {
+		display: none !important;
+	}
+
+	.home-schedule {
+		flex: 1;
+	}
+
+	.home-transport,
+	.home-volume {
+		flex: 1 1 100%;
+	}
+
+	.home-toast {
+		bottom: 13rem;
+	}
+}
+
+/* Not tall enough for the timeline and the lists */
+@media (min-width: 992px) and (max-height: 640px) {
+	.home #days {
+		display: none !important;
+	}
+}
+
+@media (max-width: 991.98px) and (max-height: 740px) {
+	.home-volume {
+		display: none !important;
+	}
+}
+
+.home-dot {
+	width: 0.6rem;
+	height: 0.6rem;
+	border-radius: 50%;
+	background: var(--home-accent);
+}
+
+/* ---- pages with a menu of their own (home/controller.php) ---- */
+
+.home-nav {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 0.25rem;
+	padding: 0.375rem 0.5rem;
+	border-top: 1px solid var(--home-line);
+}
+
+.home-with-nav .home-nav .btn:not(.btn-close) {
+	flex-direction: column;
+	gap: 0.1rem;
+	padding-inline: 0.25rem;
+}
+
+.home-nav .btn[aria-current='page'] {
+	--bs-btn-bg: var(--home-raised);
+	--bs-btn-color: var(--home-accent);
+	--bs-btn-hover-color: var(--home-accent);
+}
+
+/* As many ports side by side as fit */
+.home-ports {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+	gap: 0.625rem;
+}
+
+.home-ports .home-port:not(.btn-close) {
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: space-between;
+	min-height: 6.25rem;
+	padding: 0.75rem;
+	border-radius: 1rem;
+	text-align: start;
+	--bs-btn-bg: var(--home-panel);
+	--bs-btn-border-color: var(--home-line);
+	--bs-btn-hover-border-color: var(--home-edge);
+}
+
+.home-ports .home-port[aria-pressed='true'] {
+	border-color: var(--home-accent);
+	box-shadow: 0 0 0 1px var(--home-accent);
+	background: var(--home-raised);
+}
+
+.home-ports .home-port.trouble { border-color: var(--home-trouble); }
+.home-ports .home-port.caution { border-color: var(--home-caution); }
+.home-ports .home-port.trouble[aria-pressed='true'] { box-shadow: 0 0 0 1px var(--home-trouble); }
+.home-ports .home-port.caution[aria-pressed='true'] { box-shadow: 0 0 0 1px var(--home-caution); }
+
+.home-detail {
+	flex: 0 0 18.5rem;
+	position: sticky;
+	top: 0;
+}
+
+/* A sample of the color a test sends. These are the test's own colors, not the
+   theme's. */
+.home-swatch {
+	width: 1rem;
+	height: 1rem;
+	border: 1px solid var(--home-edge);
+	border-radius: 50%;
+}
+
+/* The message when there are no ports, across the whole grid */
+.home-empty { grid-column: 1 / -1; }
+
+.home-facts {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 0.5rem 0.75rem;
+}
+.home-facts dt { font-weight: 400; color: var(--home-mute); }
+.home-facts dd { margin: 0; }
+
+.home-tests {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+.home-tests .btn[aria-pressed='true'] {
+	outline: 3px solid var(--home-focus);
+	outline-offset: -2px;
+}
+
+/* Scrolls sideways on a phone instead of squeezing the fields */
+.home-outputs { min-width: 40rem; --bs-table-bg: transparent; }
+.home-outputs th:first-child { width: 4rem; }
+.home-outputs td:nth-child(n + 3) { width: 9rem; }
+
+.home-settings { max-width: 54rem; }
+
+/* Save stays in reach below a long table */
+.home-save-bar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--home-page);
+}
+
+.home-setting {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	padding: 0.875rem 1rem;
+}
+
+.home-setting + .home-setting,
+.home-setting + div,
+div + .home-setting { border-top: 1px solid var(--home-line); }
+
+.home-setting > div { flex: 1; min-width: 0; }
+.home-setting b,
+.home-setting label { display: block; font-weight: 600; }
+.home-setting small { display: block; color: var(--home-mute); }
+
+@media (min-width: 992px) {
+	.home-nav {
+		display: flex;
+		flex-direction: column;
+		flex: 0 0 13rem;
+		padding: 1.125rem 0.75rem;
+		border-top: 0;
+		border-inline-end: 1px solid var(--home-line);
+	}
+
+	.home-with-nav #notices { padding-inline: 1.5rem !important; }
+
+	.home-with-nav .home-nav .btn:not(.btn-close) {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 0.625rem;
+		padding-inline: 0.75rem;
+	}
+}
+
+@media (max-width: 991.98px) {
+	.home-detail { display: none !important; }
+
+	.home-setting { flex-wrap: wrap; }
+	.home-setting > div { flex-basis: 12rem; }
+}
+
+/* The role question brings the settings page's empty icon column along */
+.home #deviceRole .ui-level-0 { display: none; }

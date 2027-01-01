@@ -25,6 +25,114 @@ function GetSequences()
 }
 
 /**
+ * Sequences the show needs here
+ *
+ * For a device in Remote mode: asks the show player it follows for the
+ * sequences its schedule plays (every playlist, when nothing is scheduled), and
+ * says which of them this device has. A remote plays its own copy of each.
+ * The show player is the one that sent the last sync packet, or else the only
+ * player on the network. It is only read.
+ *
+ * @route GET /api/sequences/show
+ * @response 200 `reason` is set, and `sequences` empty, when the list is not known: `no-player` or `unreachable`
+ * ```json
+ * {
+ *   "player": {"address": "192.168.1.10", "hostname": "ShowPlayer"},
+ *   "reason": "",
+ *   "sequences": [{"name": "Carol of the Bells", "here": true}]
+ * }
+ * ```
+ */
+function GetShowSequences()
+{
+    global $settings;
+
+    $get = function ($url) {
+        $curl = curl_init($url);
+        curl_setopt_array($curl, array(
+            CURLOPT_FAILONERROR => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT_MS => 1000,
+            CURLOPT_TIMEOUT_MS => 4000,
+        ));
+        $data = json_decode((string) curl_exec($curl), true);
+        curl_close($curl);
+        return is_array($data) ? $data : null;
+    };
+    $reply = array('player' => null, 'reason' => 'no-player', 'sequences' => array());
+
+    $stats = $get('http://127.0.0.1:32322/fppd/multiSyncStats') ?? array();
+    $address = $stats['masterIP'] ?? '';
+    $hostname = $stats['masterHostname'] ?? '';
+    if ($address == '') {
+        $systems = $get('http://127.0.0.1:32322/fppd/multiSyncSystems') ?? array();
+        $players = array();
+        foreach ($systems['systems'] ?? array() as $system) {
+            if (empty($system['local']) && ($system['fppModeString'] ?? '') == 'player') {
+                // one entry for a player with several addresses
+                $players[($system['uuid'] ?? '') ?: $system['address']] = $system;
+            }
+        }
+        if (count($players) == 1) {
+            $player = reset($players);
+            $address = $player['address'];
+            $hostname = $player['hostname'] ?? '';
+        }
+    }
+    if ($address == '') {
+        return json($reply);
+    }
+    $reply['player'] = array('address' => $address, 'hostname' => $hostname);
+    $reply['reason'] = 'unreachable';
+
+    $base = 'http://' . fppUrlHostPort($address) . '/api/';
+    $schedule = $get($base . 'schedule');
+    if ($schedule === null) {
+        return json($reply);
+    }
+    $names = array();
+    $wanted = array();
+    foreach ($schedule as $entry) {
+        $name = $entry['playlist'] ?? '';
+        // an end date can also be a holiday's name, which never counts as past
+        $past = preg_match('/^[1-9]\d{3}-\d\d-\d\d$/', $entry['endDate'] ?? '') && $entry['endDate'] < date('Y-m-d');
+        if ($name == '' || empty($entry['enabled']) || $past) {
+            continue;
+        }
+        if (preg_match('/\.fseq$/i', $name)) {
+            $wanted[$name] = true;
+        } else {
+            $names[$name] = true;
+        }
+    }
+    if (!count($names) && !count($wanted)) {
+        $names = array_flip($get($base . 'playlists') ?? array());
+    }
+    foreach (array_slice(array_keys($names), 0, 50) as $name) {
+        $playlist = $get($base . 'playlist/' . rawurlencode($name) . '?mergeSubs=1');
+        if ($playlist === null) {
+            return json($reply);
+        }
+        foreach (array('leadIn', 'mainPlaylist', 'leadOut') as $section) {
+            foreach ($playlist[$section] ?? array() as $entry) {
+                if (!empty($entry['sequenceName']) && ($entry['enabled'] ?? 1)) {
+                    $wanted[$entry['sequenceName']] = true;
+                }
+            }
+        }
+    }
+    foreach (array_keys($wanted) as $file) {
+        $file = (string) $file;
+        $reply['sequences'][] = array(
+            'name' => preg_replace('/\.fseq$/i', '', $file),
+            'here' => strpos($file, '..') === false && is_file($settings['sequenceDirectory'] . '/' . $file),
+        );
+    }
+    $reply['reason'] = '';
+    return json($reply);
+}
+
+/**
  * Download sequence
  *
  * Downloads the `*.fseq` file for the named sequence.

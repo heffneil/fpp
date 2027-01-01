@@ -6,7 +6,8 @@
     <li><b>Device Role</b> (dropdown) — What this device is for. First-time setup asks the same question. It decides the page FPP opens on and the FPP mode, and it never deletes playlists, schedules or outputs. Changing the mode needs an FPPD restart, and you are asked first.
         <ul>
             <li><b>Show player</b> = Player mode. FPP opens on one simple page with the playlist, the schedule, and play and stop.</li>
-            <li><b>Matrix</b> and <b>Controller</b> = Remote mode, in sync with the show player. They open on the Status page.</li>
+            <li><b>Matrix</b> = Remote mode, in sync with the show player. It opens on the Status page.</li>
+            <li><b>Controller</b> = Remote mode, in sync with the show player. FPP opens on one page with the ports, what is plugged into them, and the songs this device is missing.</li>
             <li><b>Tune-to</b> = a sign with the radio station. It asks one more question, below, and opens on the Status page.</li>
             <li><b>Advanced</b> = the mode stays as it is. FPP opens on the Status page.</li>
         </ul></li>

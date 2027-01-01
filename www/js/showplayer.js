@@ -1,14 +1,15 @@
 /*
  * The Show player home page (home/show.php): one screen to play, edit and
  * schedule playlists.  Plain JavaScript against the FPP API; nothing here is
- * shared with fpp.js, which this page does not load.
+ * shared with fpp.js, which this page does not load. js/home.js has what every
+ * home page needs.
  */
 'use strict';
 
-const $ = id => document.getElementById(id);
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SECTIONS = ['leadIn', 'mainPlaylist', 'leadOut'];
 const DAY_SECONDS = 86400;
+const stem = file => String(file || '').split('/').pop().replace(/\.[^.]+$/, '');
 // The night belongs to the day it started on until this hour.
 const DAY_STARTS = 4;
 
@@ -25,92 +26,10 @@ const S = {
 	dragging: false
 };
 
-// ---- small helpers --------------------------------------------------------
-
-function el (tag, props, ...children) {
-	const node = document.createElement(tag);
-	for (const [key, value] of Object.entries(props || {})) {
-		if (value === null || value === undefined || value === false) continue;
-		if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-		else if (key === 'value' || key === 'checked') node[key] = value;
-		else node.setAttribute(key, value === true ? '' : value);
-	}
-	node.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false && c !== ''));
-	return node;
-}
-
-const icon = name => el('i', { class: 'fas fa-' + name, 'aria-hidden': 'true' });
-const enc = encodeURIComponent;
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const copy = value => JSON.parse(JSON.stringify(value));
-const num = value => Number(value) || 0;
-const stem = file => String(file || '').split('/').pop().replace(/\.[^.]+$/, '');
-
-// Rebuild a part of the page only when what it shows has changed, so a poll
-// doesn't take the focus or the scroll position away.
-const drawn = {};
-function changed (key, value) {
-	const text = JSON.stringify(value);
-	if (drawn[key] === text) return false;
-	drawn[key] = text;
-	return true;
-}
-
-async function api (path, method, body) {
-	const options = { method: method || 'GET', cache: 'no-store' };
-	if (body !== undefined) {
-		options.body = typeof body === 'string' ? body : JSON.stringify(body);
-		options.headers = { 'Content-Type': typeof body === 'string' ? 'text/plain' : 'application/json' };
-	}
-	const reply = await fetch('api/' + path, options);
-	const text = await reply.text();
-	let data = text;
-	try {
-		data = JSON.parse(text);
-	} catch (e) {
-		// not every reply is JSON
-	}
-	if (!reply.ok) {
-		throw new Error((data && (data.Message || data.message)) || 'FPP answered with an error (' + reply.status + ').');
-	}
-	return data;
-}
-
-async function command (name, ...args) {
-	await api('command', 'POST', { command: name, args: args.map(String) });
-	setTimeout(poll, 250);
-}
-
-// Run something for a click, and say so when it fails.
-function act (work) {
-	return async () => {
-		try {
-			await work();
-		} catch (e) {
-			toast(e instanceof TypeError ? 'This player isn’t answering.' : e.message);
-		}
-	};
-}
-
-let toastTimer = 0;
-function toast (text, undo) {
-	const box = $('toast');
-	box.replaceChildren(
-		el('span', {}, text),
-		undo ? el('button', { type: 'button', class: 'btn btn-link link-light fw-bold', onclick: () => { hideToast(); undo(); } }, 'Undo') : ''
-	);
-	box.classList.replace('d-none', 'd-flex');
-	clearTimeout(toastTimer);
-	toastTimer = setTimeout(hideToast, undo ? 8000 : 5000);
-}
-function hideToast () {
-	$('toast').classList.replace('d-flex', 'd-none');
-}
-
 // ---- time, in the player's time zone ----------------------------------------
 
 const zoneFormat = new Intl.DateTimeFormat('en-US', {
-	timeZone: SHOW_PLAYER.timeZone || undefined,
+	timeZone: HOME.timeZone || undefined,
 	hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'
 });
 
@@ -509,7 +428,10 @@ function drawHeader () {
 	const upcoming = s && s.scheduler && s.scheduler.enabled !== 0 && s.scheduler.nextPlaylist;
 	const next = upcoming && upcoming.scheduledStartTime
 		? upcoming.playlistName + ' starts ' + dayWord(upcoming.scheduledStartTime) + timeAt(upcoming.scheduledStartTime) + '.' : '';
-	if (!s) {
+	if (S.otherMode) {
+		head = 'FPP needs a restart';
+		sub = 'This device was changed to run its own show. That starts after FPP restarts.';
+	} else if (!s) {
 		head = S.lost > 3 ? 'The player isn’t answering' : 'Loading';
 		sub = S.lost > 3 ? 'It may be starting up. This page keeps trying.' : '';
 	} else if (playing()) {
@@ -529,19 +451,7 @@ function drawHeader () {
 	}
 	$('clock').textContent = timeAt(now());
 
-	const warnings = (s && s.warnings) || [];
-	const flags = [SHOW_PLAYER.restartNeeded, SHOW_PLAYER.rebootNeeded, warnings, !!S.lost && S.lost > 3];
-	if (changed('notices', flags)) {
-		document.querySelectorAll('#notices [data-live]').forEach(n => n.remove());
-		const add = (kind, text, button) => $('notices').append(el('div', { class: 'alert alert-' + kind + ' d-flex align-items-center gap-2 py-2 mb-2', 'data-live': true }, el('span', { class: 'flex-grow-1 text-break' }, text), button));
-		if (SHOW_PLAYER.rebootNeeded) add('warning', 'A changed setting needs a reboot.', el('button', { type: 'button', class: 'btn btn-secondary flex-shrink-0', onclick: () => power('reboot') }, 'Reboot'));
-		else if (SHOW_PLAYER.restartNeeded) add('warning', 'A changed setting needs FPP to restart.', el('button', { type: 'button', class: 'btn btn-secondary flex-shrink-0', onclick: () => power('restart') }, 'Restart FPP'));
-		if (warnings.length) {
-			add('warning', warnings.length === 1 ? warnings[0] : warnings.length + ' warnings',
-				warnings.length === 1 ? el('a', { class: 'btn btn-secondary text-white flex-shrink-0', href: 'index.php?view=status' }, 'Details')
-					: el('button', { type: 'button', class: 'btn btn-secondary flex-shrink-0', onclick: () => openDialog('Warnings', [el('ul', { class: 'mb-0' }, warnings.map(w => el('li', {}, w)))], [el('a', { class: 'btn btn-secondary', href: 'index.php?view=status' }, 'Open the Status page')]) }, 'Show them'));
-		}
-	}
+	drawNotices(s && s.warnings);
 }
 
 function dayWord (epoch) {
@@ -571,13 +481,13 @@ function drawTimeline () {
 	$('strip').replaceChildren(...blocks.map(b => {
 		const onAir = S.day === 0 && b.name === live && b.from <= t && b.to > t;
 		const text = b.name.replace(/\.fseq$/i, '') + ', ' + timeAt(b.from) + ' to ' + timeAt(b.to);
-		const button = el('button', { type: 'button', class: 'btn border-2 border-body text-start text-truncate ' + (onAir ? 'btn-danger' : 'btn-secondary'), title: text, 'aria-label': text, onclick: () => editShow(b.id) }, b.name.replace(/\.fseq$/i, ''));
+		const button = el('button', { type: 'button', class: 'btn border-2 home-block text-start text-truncate ' + (onAir ? 'btn-primary' : 'btn-secondary'), title: text, 'aria-label': text, onclick: () => editShow(b.id) }, b.name.replace(/\.fseq$/i, ''));
 		button.style.left = at(b.from) + '%';
 		button.style.width = at(b.to) - at(b.from) + '%';
 		return button;
 	}), blocks.length ? '' : el('p', { class: 'p-3 mb-0 text-body-secondary' }, 'Nothing scheduled'));
 	if (S.day === 0 && hourOf(t) >= first && hourOf(t) <= last) {
-		const mark = el('div', { class: 'show-player-strip-now rounded', 'aria-hidden': 'true' });
+		const mark = el('div', { class: 'home-strip-now rounded', 'aria-hidden': 'true' });
 		mark.style.left = at(t) + '%';
 		$('strip').append(mark);
 	}
@@ -592,7 +502,7 @@ function drawLists () {
 	if (changed('lists', [S.names, S.view, live])) {
 		$('lists').replaceChildren(...S.names.map(name => el('button', {
 			type: 'button', class: 'btn' + (name === S.view ? ' btn-secondary' : ''), 'aria-pressed': String(name === S.view), onclick: () => show(name)
-		}, name === live ? el('span', { class: 'badge rounded-pill text-bg-danger' }, 'On') : '', name)),
+		}, name === live ? el('span', { class: 'home-dot', role: 'img', 'aria-label': 'Playing' }) : '', name)),
 		el('button', { type: 'button', class: 'btn', 'aria-label': 'New playlist', title: 'New playlist', onclick: newList }, icon('plus')));
 		const on = $('lists').querySelector('[aria-pressed=true]');
 		if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -604,7 +514,7 @@ function drawLists () {
 	if (!changed('tools', [S.view, !!list, repeat, other, rows.length, list && list.playlistInfo])) return;
 	$('listTools').replaceChildren(...(!list ? [] : [
 		el('span', { class: 'text-body-secondary text-nowrap me-1 d-none d-xxl-inline' }, rows.length + (rows.length === 1 ? ' item, ' : ' items, ') + length(rows.reduce((sum, r) => sum + (num(r.entry.enabled) ? num(r.entry.duration) : 0), 0))),
-		other && rows.length ? el('button', { type: 'button', class: 'btn btn-success', onclick: act(() => start(S.view)) }, 'Play this list') : '',
+		other && rows.length ? el('button', { type: 'button', class: 'btn btn-primary', onclick: act(() => start(S.view)) }, 'Play this list') : '',
 		el('button', { type: 'button', class: 'btn' + (repeat ? ' btn-secondary' : ''), 'aria-pressed': String(repeat), 'aria-label': 'Repeat', title: repeat ? 'Starts over at the end' : 'Plays once', onclick: () => setRepeat(!repeat) }, icon('repeat'), el('span', { class: 'd-none d-xxl-inline' }, repeat ? 'Repeats' : 'Plays once')),
 		el('button', { type: 'button', class: 'btn btn-secondary', onclick: addSongs }, icon('plus'), 'Add songs'),
 		el('button', { type: 'button', class: 'btn', 'aria-label': 'More for this playlist', 'aria-haspopup': 'menu', onclick: e => openMenu(e.currentTarget, listMenu()) }, icon('ellipsis'))
@@ -657,9 +567,9 @@ function drawRows () {
 		const title = entryTitle(row.entry);
 		const off = !num(row.entry.enabled) && row.entry.enabled !== undefined;
 		const note = i === live ? (paused() ? 'Paused' : 'Playing now') : i === next ? 'Next' : off ? 'Off, so it is skipped' : '';
-		out.push(el('li', { class: 'show-player-row d-flex align-items-center gap-1 rounded' + (i === live ? ' bg-danger-subtle' : ''), 'data-row': i },
-			el('button', { type: 'button', class: 'btn show-player-grip text-body-secondary', 'data-key': 'grip' + i, 'aria-label': 'Move ' + title + ', use the arrow keys', title: 'Drag to move', onpointerdown: e => drag(e, row), onkeydown: e => gripKey(e, row, i) }, icon('grip-vertical')),
-			el('span', { class: 'show-player-shrink flex-grow-1' }, el('span', { class: 'd-block text-truncate fw-semibold' + (off ? ' text-body-secondary' : '') }, title), note ? el('small', { class: 'd-block ' + (i === live ? 'text-danger-emphasis fw-semibold' : 'text-body-secondary') }, note) : ''),
+		out.push(el('li', { class: 'home-row d-flex align-items-center gap-1 rounded' + (i === live ? ' bg-body-tertiary' : ''), 'data-row': i },
+			el('button', { type: 'button', class: 'btn home-grip text-body-secondary', 'data-key': 'grip' + i, 'aria-label': 'Move ' + title + ', use the arrow keys', title: 'Drag to move', onpointerdown: e => drag(e, row), onkeydown: e => gripKey(e, row, i) }, icon('grip-vertical')),
+			el('span', { class: 'home-shrink flex-grow-1' }, el('span', { class: 'd-block text-truncate fw-semibold' + (off ? ' text-body-secondary' : '') }, title), note ? el('small', { class: 'd-block ' + (i === live ? 'text-primary fw-semibold' : 'text-body-secondary') }, note) : ''),
 			num(row.entry.duration) ? el('span', { class: 'text-body-secondary' }, length(row.entry.duration)) : '',
 			el('button', { type: 'button', class: 'btn', 'data-key': 'play' + i, 'aria-label': 'Play ' + title + ' now', title: 'Play now', onclick: act(async () => { await saves; await start(S.view, i + 1); }) }, icon('play')),
 			el('button', { type: 'button', class: 'btn', 'data-key': 'menu' + i, 'aria-label': 'More for ' + title, 'aria-haspopup': 'menu', onclick: e => openMenu(e.currentTarget, rowMenu(row, i, live)) }, icon('ellipsis'))));
@@ -751,8 +661,8 @@ function drawShows () {
 		const name = entryName(e);
 		const once = !e.playlist || (e.startTime === e.endTime && num(e.startTimeOffset) === num(e.endTimeOffset));
 		return el('li', { class: 'd-flex align-items-start rounded bg-body-tertiary' },
-			el('button', { type: 'button', class: 'btn d-block text-start flex-grow-1 show-player-shrink', onclick: () => editShow(id) },
-				el('span', { class: 'd-block fw-bold' + (on ? '' : ' text-body-secondary') }, name, due && due.id === id ? el('span', { class: 'badge text-bg-danger ms-2' }, 'On now') : ''),
+			el('button', { type: 'button', class: 'btn d-block text-start flex-grow-1 home-shrink', onclick: () => editShow(id) },
+				el('span', { class: 'd-block fw-bold' + (on ? '' : ' text-body-secondary') }, name, due && due.id === id ? el('span', { class: 'home-pill text-primary ms-2' }, 'On now') : ''),
 				el('span', { class: 'd-block fw-normal' + (on ? '' : ' text-body-secondary') }, nightsText(e.day) + ', ' + whenText(e.startTime, e.startTimeOffset) + (once ? '' : ' to ' + whenText(e.endTime, e.endTimeOffset))),
 				el('small', { class: 'd-block fw-normal text-body-secondary' }, datesText(e)),
 				clashes[id].map(c => el('small', { class: 'd-block fw-normal text-body-secondary mt-1' }, c))),
@@ -803,67 +713,6 @@ function drawFooter () {
 		volume.value = s.volume;
 		$('volumeText').textContent = s.volume;
 	}
-}
-
-// ---- menus and dialogs -----------------------------------------------------------------
-
-let menuFrom = null;
-function openMenu (button, entries) {
-	const menu = $('menu');
-	if (menuFrom === button) return closeMenu();
-	menuFrom = button;
-	menu.replaceChildren(...entries.map(([text, run]) => el('button', { type: 'button', class: 'dropdown-item py-2', role: 'menuitem', onclick: () => { closeMenu(); run(); } }, text)));
-	menu.classList.add('show', 'position-fixed');
-	const at = button.getBoundingClientRect();
-	const size = menu.getBoundingClientRect();
-	menu.style.left = Math.max(8, Math.min(at.right - size.width, innerWidth - size.width - 8)) + 'px';
-	menu.style.top = (at.bottom + size.height + 8 > innerHeight ? Math.max(8, at.top - size.height - 4) : at.bottom + 4) + 'px';
-	menu.firstElementChild.focus();
-}
-function closeMenu () {
-	if (!menuFrom) return;
-	$('menu').classList.remove('show');
-	if ($('menu').contains(document.activeElement) && menuFrom.isConnected) menuFrom.focus();
-	menuFrom = null;
-}
-
-// buttons: elements to put on the left; submit: [label, work], where work may
-// throw a message to show and keep the dialog open.
-function openDialog (title, body, buttons, submit, kind) {
-	const box = $('dialog');
-	const wrong = el('p', { class: 'text-danger-emphasis mb-0 px-3 pb-2 d-none', role: 'alert' });
-	const form = el('form', { method: 'dialog', onsubmit: async e => {
-		e.preventDefault();
-		if (!submit) return box.close();
-		const go = form.querySelector('[type=submit]');
-		go.disabled = true;
-		wrong.classList.add('d-none');
-		try {
-			await submit[1]();
-			box.close();
-		} catch (x) {
-			wrong.textContent = x instanceof TypeError ? 'This player isn’t answering.' : x.message;
-			wrong.classList.remove('d-none');
-		}
-		go.disabled = false;
-	} },
-	el('div', { class: 'd-flex align-items-center p-3 pb-2' }, el('h2', { class: 'h5 fw-bold mb-0 flex-grow-1' }, title), el('button', { type: 'button', class: 'btn-close', 'aria-label': 'Close', onclick: () => box.close() })),
-	el('div', { class: 'show-player-scroll p-3 pt-1' }, body), wrong,
-	el('div', { class: 'd-flex flex-wrap gap-2 p-3 border-top' }, buttons || '', el('span', { class: 'flex-grow-1' }),
-		submit ? el('button', { type: 'button', class: 'btn btn-secondary', onclick: () => box.close() }, 'Cancel') : '',
-		el('button', { type: 'submit', class: 'btn ' + (kind || (submit ? 'btn-success' : 'btn-secondary')) }, submit ? submit[0] : 'Close')));
-	box.setAttribute('aria-label', title);
-	box.replaceChildren(form);
-	if (!box.open) box.showModal();
-	return box;
-}
-
-function ask (title, text, verb, work) {
-	openDialog(title, [el('p', { class: 'mb-0' }, text)], null, verb ? [verb, work] : null, verb ? 'btn-danger' : '');
-}
-
-function field (label, control, help) {
-	return el('label', { class: 'd-block fw-semibold mb-3' }, label, el('span', { class: 'd-block mt-1 fw-normal' }, control), help || '');
 }
 
 function newList () {
@@ -933,7 +782,7 @@ const addSongs = act(async () => {
 		const hits = songs.filter(s => s.name.toLowerCase().includes(text));
 		list.replaceChildren(...hits.map(song => el('li', {}, el('label', { class: 'd-flex align-items-center gap-3 rounded py-2 px-1' },
 			el('input', { type: 'checkbox', class: 'form-check-input mt-0', checked: picked.includes(song), onchange: e => { e.target.checked ? picked.push(song) : picked.splice(picked.indexOf(song), 1); count(); } }),
-			el('span', { class: 'flex-grow-1 show-player-shrink text-truncate' }, song.name), song.what ? el('small', { class: 'text-body-secondary' }, song.what) : '',
+			el('span', { class: 'flex-grow-1 home-shrink text-truncate' }, song.name), song.what ? el('small', { class: 'text-body-secondary' }, song.what) : '',
 			song.length ? el('span', { class: 'text-body-secondary' }, length(song.length)) : ''))),
 		hits.length ? '' : el('li', { class: 'text-body-secondary py-3' }, songs.length ? 'No song matches that.' : 'There are no songs on this player yet.'));
 	};
@@ -1050,7 +899,7 @@ function editShow (id) {
 	const box = openDialog(isNew ? 'Add a show' : 'Edit ' + entryName(e), [
 		field('Play', playlist),
 		el('div', { class: 'fw-semibold mb-1' }, 'On these nights'),
-		el('div', { class: 'show-player-days mb-3', role: 'group', 'aria-label': 'On these nights' }, buttons),
+		el('div', { class: 'home-days mb-3', role: 'group', 'aria-label': 'On these nights' }, buttons),
 		days ? '' : el('p', { class: 'small text-body-secondary' }, nightsText(e.day) + ' for now. Picking nights replaces that.'),
 		el('div', { class: 'row' }, el('div', { class: 'col-6' }, from.node), el('div', { class: 'col-6' }, to.node),
 			plain ? [el('div', { class: 'col-6' }, field('First night', d1)), el('div', { class: 'col-6' }, field('Last night', d2))]
@@ -1074,71 +923,33 @@ function editShow (id) {
 	say();
 }
 
-function power (what) {
-	const text = {
-		restart: ['Restart FPP?', 'The show stops for a few seconds while FPP restarts.', 'Restart FPP', 'system/fppd/restart'],
-		reboot: ['Reboot this player?', 'The show stops for a minute or two while it starts up again.', 'Reboot', 'system/reboot'],
-		shutdown: ['Shut down this player?', 'The show stops. To start it again you have to unplug the power and plug it back in.', 'Shut down', 'system/shutdown']
-	}[what];
-	$('setup').close();
-	ask(text[0], text[1], text[2], async () => {
-		// Cleared first, as fpp.js does: after the restart nothing is waiting.
-		await api('settings/restartFlag', 'PUT', '0');
-		if (what !== 'restart') await api('settings/rebootFlag', 'PUT', '0');
-		SHOW_PLAYER.restartNeeded = 0;
-		if (what !== 'restart') SHOW_PLAYER.rebootNeeded = false;
-		await api(text[3], 'POST', '');
-		toast(what === 'shutdown' ? 'Shutting down' : 'Restarting');
-	});
-}
-
-function filterSetup () {
-	const text = $('setupFind').value.trim().toLowerCase();
-	const all = $('setupMore').getAttribute('aria-pressed') === 'true';
-	let hits = 0;
-	document.querySelectorAll('#setupPages section').forEach(section => {
-		let some = false;
-		section.querySelectorAll('a').forEach(a => {
-			const on = text ? a.textContent.toLowerCase().includes(text) : all || !a.hasAttribute('data-advanced');
-			a.classList.toggle('d-none', !on);
-			if (on) { some = true; hits++; }
-		});
-		section.classList.toggle('d-none', !some);
-	});
-	$('setupNone').classList.toggle('d-none', hits > 0);
-	$('setupMore').classList.toggle('d-none', text !== '');
-	$('setupMore').textContent = all ? 'Hide advanced pages' : 'Show advanced pages';
-}
-
-async function openHelp () {
-	const text = await (await fetch('help/home-show.php')).text();
-	const body = el('div', {});
-	body.innerHTML = text; // FPP's own help file
-	$('setup').close();
-	openDialog('Help', [body]);
-}
-
 // ---- keeping up with the player ------------------------------------------------------------
+
+function takeStatus (status) {
+	if (!status.current_playlist) throw new Error('not running');
+	const before = S.status && playing() ? S.status.current_playlist.playlist : '';
+	S.otherMode = false;
+	S.status = status;
+	const back = S.lost > 3;
+	S.lost = 0;
+	const live = playing() ? status.current_playlist.playlist : '';
+	if (live && live !== before) {
+		if (S.names.includes(live)) {
+			if (!before && S.view !== live && !document.querySelector('dialog[open]')) show(live);
+			else act(() => loadList(live))();
+		}
+	}
+	if (back) refresh();
+}
 
 let pollTimer = 0;
 async function poll () {
 	clearTimeout(pollTimer);
 	try {
-		const before = S.status && playing() ? S.status.current_playlist.playlist : '';
 		const status = await api('fppd/status');
-		if (!status || status.status === undefined || !status.current_playlist) throw new Error('not running');
-		S.status = status;
-		const back = S.lost > 3;
-		S.lost = 0;
-		if (status.mode_name !== 'player') return location.reload(); // now a Remote: another home page
-		const live = playing() ? status.current_playlist.playlist : '';
-		if (live && live !== before) {
-			if (S.names.includes(live)) {
-				if (!before && S.view !== live && !document.querySelector('dialog[open]')) show(live);
-				else act(() => loadList(live))();
-			}
-		}
-		if (back) refresh();
+		if (!status || status.status === undefined) throw new Error('not running');
+		if (status.mode_name === 'player') takeStatus(status);
+		else await otherMode('player');
 	} catch (e) {
 		S.lost = (S.lost || 0) + 1;
 		if (S.lost > 3) S.status = null;
@@ -1178,24 +989,11 @@ $('stop').addEventListener('click', e => {
 	openMenu(e.currentTarget, [
 		['After this song', act(() => command('Stop Gracefully', false))],
 		['When the list ends', act(() => command('Stop Gracefully', true))],
-		['Right now', act(() => command('Stop Now'))]
+		['Right now', act(() => command('Stop Now')), 'text-danger']
 	]);
 });
 $('addShow').addEventListener('click', () => S.schedule && editShow());
-$('openSetup').addEventListener('click', () => { filterSetup(); $('setup').showModal(); });
-$('setupFind').addEventListener('input', filterSetup);
-$('setupMore').addEventListener('click', e => {
-	e.currentTarget.setAttribute('aria-pressed', String(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
-	filterSetup();
-});
-DeviceRole.saveOnChange();
-$('help').addEventListener('click', act(openHelp));
-document.querySelectorAll('[data-power]').forEach(b => b.addEventListener('click', () => power(b.dataset.power)));
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
-document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
-	if (e.target === d && d.id === 'setup') d.close();
-	if (e.target.closest('[data-close]')) d.close();
-}));
 if ($('volume')) {
 	let sending = 0;
 	$('volume').addEventListener('input', () => {
@@ -1206,22 +1004,6 @@ if ($('volume')) {
 	});
 	$('volume').addEventListener('change', () => $('volume').blur());
 }
-document.addEventListener('pointerdown', e => { if (menuFrom && !$('menu').contains(e.target) && !menuFrom.contains(e.target)) closeMenu(); });
-document.addEventListener('keydown', e => {
-	if (e.key === 'F1') {
-		e.preventDefault();
-		act(openHelp)();
-	}
-	if (!menuFrom) return;
-	const items = [...$('menu').children];
-	const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-	if (by) {
-		e.preventDefault();
-		items[(items.indexOf(document.activeElement) + by + items.length) % items.length].focus();
-	} else if (e.key === 'Escape' || e.key === 'Tab') {
-		closeMenu();
-	}
-});
 document.addEventListener('visibilitychange', () => {
 	if (document.hidden) return;
 	poll();
