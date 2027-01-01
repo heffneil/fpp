@@ -24,7 +24,7 @@ function PrintDeviceRole($ask = false)
     <div id="deviceRole" data-mode="<?= $mode ?>" data-sync="<?= ($settings['MultiSyncEnabled'] ?? '0') == '1' ? 1 : 0 ?>"
         data-restart="<?= intval($settings['restartFlag'] ?? 0) ?>">
         <div class="row" id="uiRoleRow">
-            <div class="<?= $label ?>"><label class="description" for="uiRole"><? PrintIcon(0); ?><?= htmlspecialchars($info['description']) ?></label></div>
+            <div class="<?= $label ?>"><div class="description"><? PrintIcon(0); ?><label for="uiRole"><?= htmlspecialchars($info['description']) ?></label></div></div>
             <div class="printSettingFieldCol col-md">
                 <select id="uiRole" class="form-select w-auto mw-100" aria-describedby="deviceRoleResult">
                     <? if ($role === '') { ?>
