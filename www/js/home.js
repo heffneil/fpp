@@ -261,6 +261,7 @@ $('setupMore').addEventListener('click', e => {
 	filterSetup();
 });
 DeviceRole.saveOnChange();
+Appearance.watch(Appearance.put);
 document.querySelectorAll('[data-help]').forEach(b => b.addEventListener('click', act(openHelp)));
 document.querySelectorAll('[data-power]').forEach(b => b.addEventListener('click', () => power(b.dataset.power)));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {

@@ -22,6 +22,7 @@
 <h4>Settings</h4>
 <ul>
     <li><b>Name</b>: what this device is called on your network. <b>Change</b> opens the Network page.</li>
+    <li><b>Appearance</b>: the dark or the light look, for everyone who opens this device. <b>Automatic</b> follows each phone or computer.</li>
     <li><b>Device Role</b>: what this device is for.</li>
     <li><b>Network</b>, <b>Updates</b>, <b>Backup</b> and <b>Restart FPP</b>.</li>
 </ul>

@@ -340,10 +340,10 @@ function drawOutputs () {
 		});
 		rows.push(el('tr', {},
 			el('th', { scope: 'row', class: 'fs-5 align-middle' }, i ? '' : port.label),
-			el('td', {}, el('input', { type: 'text', class: 'form-control form-control-lg', maxlength: 60, placeholder: 'Not used', value: string.description || '', 'aria-label': 'Prop' + at, oninput: e => { string.description = e.target.value; drawSave(); } })),
-			el('td', {}, number('Pixels', 'pixelCount', 0, Math.max(1600, num(string.pixelCount)), 0)),
-			el('td', {}, number('Brightness', 'brightness', 0, 100, 0)),
-			el('td', {}, number('First channel', 'startChannel', 0, 8388608, 1))));
+			el('td', { 'data-label': 'Prop' }, el('input', { type: 'text', class: 'form-control form-control-lg', maxlength: 60, placeholder: 'Not used', value: string.description || '', 'aria-label': 'Prop' + at, oninput: e => { string.description = e.target.value; drawSave(); } })),
+			el('td', { 'data-label': 'Pixels' }, number('Pixels', 'pixelCount', 0, Math.max(1600, num(string.pixelCount)), 0)),
+			el('td', { 'data-label': 'Brightness %' }, number('Brightness', 'brightness', 0, 100, 0)),
+			el('td', { 'data-label': 'First channel' }, number('First channel', 'startChannel', 0, 8388608, 1))));
 	}));
 	$('outputTable').replaceChildren(rows.length
 		? el('table', { class: 'table home-outputs mb-0' }, el('thead', {}, el('tr', {}, ['Port', 'Prop', 'Pixels', 'Brightness %', 'First channel'].map(h => el('th', { scope: 'col', class: 'text-body-secondary fw-normal' }, h)))), el('tbody', {}, rows))

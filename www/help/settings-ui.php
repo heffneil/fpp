@@ -18,7 +18,7 @@
 <ul>
     <li><b>Temporary User Interface Level</b> (button, when in Basic) — <b>Change to Advanced UI for 15 Minutes</b> unlocks Advanced fields for 15 minutes without permanently changing your level. While active you see <b>Advanced (~n min remaining)</b> and an <b>Exit Advanced Mode</b> button. Your saved preference stays Basic.</li>
     <li><b>User Interface Level</b> (dropdown) — How many settings the web UI shows. <b>Basic</b> = common settings. <b>Advanced</b> = most features. <b>Experimental</b> = rarely-needed/expert features that can affect performance. <b>Developer</b> = dev tools. Defaults to Basic. Reloads the UI on change.</li>
-    <li><b>Theme</b> (dropdown) — <b>System Default</b> follows your browser/OS dark-mode preference; <b>Light</b> or <b>Dark</b> forces that theme regardless of the OS.</li>
+    <li><b>Theme</b> (dropdown) — <b>System Default</b> follows your browser/OS dark-mode preference; <b>Light</b> or <b>Dark</b> forces that theme regardless of the OS. The home pages have the same choice as <b>Appearance</b>.</li>
     <li><b>Display all hardware options/settings</b> (checkbox, Advanced) — When FPP detects a connected cape/hat, it normally hides incompatible or rarely-used options. Check to force all options visible, even for missing hardware. Reloads UI.</li>
     <li><b>Disable restart/reboot UI Warnings</b> (checkbox, Developer) — Hides the yellow “restart required” / red “reboot required” banners at the top after settings change. Leave it off unless you know what you’re doing.</li>
     <li><b>Disable UI Popover Event Alerts</b> (checkbox, Advanced) — Hides popover alerts in the top-right. These give feedback on events; disable only in special cases. Reloads UI.</li>

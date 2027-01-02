@@ -176,6 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
     require_once('privacyTable.inc');
     require_once('privacyConsent.inc');
     require_once('common/deviceRole.inc');
+    require_once('common/appearance.inc');
     include 'common/menuHead.inc';
 
     // Populates $settingInfos / $settingGroups. PrintSettingGroup() calls this
@@ -219,6 +220,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
     <script src="js/fpp-backup-filecopy.js?ref=<?= filemtime('js/fpp-backup-filecopy.js'); ?>"></script>
     <script src="js/fpp-privacy-table.js?ref=<?= filemtime('js/fpp-privacy-table.js'); ?>"></script>
     <script src="js/fpp-device-role.js?ref=<?= filemtime('js/fpp-device-role.js'); ?>"></script>
+    <script src="js/fpp-appearance.js?ref=<?= filemtime('js/fpp-appearance.js'); ?>"></script>
+    <link rel="stylesheet" href="<?= VersionedAssetURL('css/home.css') ?>">
     <script>
         fppFileCopy.config = {
             direction: '#fileCopyDirection',
@@ -253,7 +256,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
         var settingsToOverride = [
             'passwordEnable', 'password', 'passwordVerify',
             'osPasswordEnable', 'osPassword', 'osPasswordVerify',
-            'fppMode', 'HostName', 'HostDescription', 'InstalledCape', 'uiLevel',
+            'fppMode', 'HostName', 'HostDescription', 'InstalledCape', 'uiLevel', 'themeOverride',
             'Locale', 'TimeZone', 'Latitude', 'Longitude', 'WifiRegulatoryDomain', 'LegalJurisdiction'
         ];
         var setupSaveSetting = SetSetting;
@@ -1571,6 +1574,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
             });
 
             applyDeviceRole(DeviceRole.watch(applyDeviceRole));
+            Appearance.watch(value => SetSetting('themeOverride', value));
 
             $('#uiLevel').on('change', updateSSHKeysVisibility);
             updateSSHKeysVisibility();
@@ -1582,12 +1586,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
     <title><? echo $pageTitle; ?></title>
 </head>
 
-<body class="is-loading">
+<body class="is-loading home home-setup">
     <div id="bodyWrapper">
         <?php
         include 'menu.inc'; ?>
         <div class="mainContainer">
-            <h2 class="title d-none d-sm-block ">FPP Initial Setup</h2>
             <div class="pageContent">
                     <div id="initialSetup" class="">
 
@@ -1598,7 +1601,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
                     </div>
                     <div class="row tablePageHeader">
                         <div class="col-md">
-                            <h2>Initial Setup</h2>
+                            <h1 class="h3 fw-bold mb-0">Set up FPP</h1>
                         </div>
                         <div class="col-md-auto ms-lg-auto">
                             <div class="d-flex gap-2 align-items-center">
@@ -1659,6 +1662,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
                             <?
                             echo "<div class='container-fluid settingsTable settingsGroupTable'>\n";
                             PrintDeviceRole(true);
+                            PrintAppearance('printSettingLabelCol col-md-4 col-lg-3 col-xxxl-2', 'printSettingFieldCol col-md');
                             echo "</div>\n";
                             PrintSettingGroup('initialSetup', '', '', 1, '', '', false);
                             ?>

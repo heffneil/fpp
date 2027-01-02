@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../common/mediaDiagnose.inc.php';
 require_once __DIR__ . '/../common/pluginMenu.inc';
 require_once __DIR__ . '/../common/deviceRole.inc';
+require_once __DIR__ . '/../common/appearance.inc';
 
 // First setup comes before any page (see common/menuHead.inc). True when the
 // page is done because of that.
@@ -124,6 +125,7 @@ function HomeHead($scripts, $data)
     <link rel="stylesheet" href="<?= VersionedAssetURL('css/home.css') ?>">
     <script>const HOME = <?= json_encode($data, JSON_HEX_TAG) ?>;</script>
     <script defer src="<?= VersionedAssetURL('js/fpp-device-role.js') ?>"></script>
+    <script defer src="<?= VersionedAssetURL('js/fpp-appearance.js') ?>"></script>
     <script defer src="<?= VersionedAssetURL('js/home.js') ?>"></script>
     <? foreach ((array) $scripts as $script) { ?>
         <script defer src="<?= VersionedAssetURL($script) ?>"></script>
@@ -185,7 +187,7 @@ function HomePanels($withRole)
         </div>
         <div class="border-top p-3">
             <? if ($withRole) { ?>
-                <div class="mb-3"><? PrintDeviceRole(); ?></div>
+                <div class="mb-3 d-flex flex-column gap-2"><? PrintAppearance(); PrintDeviceRole(); ?></div>
             <? } ?>
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-secondary" data-power="restart">Restart FPP</button>
@@ -248,7 +250,8 @@ function HomeSettingsPage($thing, $extra = null)
                         <div><b>Name</b><small><?= htmlspecialchars($settings['HostName']) ?></small></div>
                         <a class="btn btn-secondary" href="networkconfig.php">Change</a>
                     </div>
-                    <div class="p-3 border-top"><? PrintDeviceRole(); ?></div>
+                    <div class="home-ask"><? PrintAppearance(); ?></div>
+                    <div class="home-ask"><? PrintDeviceRole(); ?></div>
                     <? if ($extra) { $extra(); } ?>
                 </section>
                 <section class="home-settings card" aria-label="More">

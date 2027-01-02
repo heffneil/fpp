@@ -43,6 +43,8 @@ if ($_fpp_mediaDir !== '' && is_readable($_fpp_mediaDir . '/settings')) {
       document.documentElement.style.colorScheme = theme;
     }
     applyTheme();
+    // For a page that lets the theme be chosen (js/fpp-appearance.js)
+    window.fppSetTheme = function (value) { override = value; applyTheme(); };
     if (mq.addEventListener) {
       mq.addEventListener('change', applyTheme);
     } else if (mq.addListener) {

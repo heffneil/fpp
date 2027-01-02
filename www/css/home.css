@@ -227,6 +227,7 @@
 }
 
 .home-block { border-color: var(--home-page) !important; }
+.home-block.btn-secondary { --bs-btn-bg: var(--home-line); --bs-btn-hover-bg: var(--home-raised); }
 
 /* left and width are set from the times of the show */
 .home .home-strip .btn:not(.btn-close) {
@@ -448,8 +449,7 @@
 	outline-offset: -2px;
 }
 
-/* Scrolls sideways on a phone instead of squeezing the fields */
-.home-outputs { min-width: 40rem; --bs-table-bg: transparent; }
+.home-outputs { --bs-table-bg: transparent; }
 .home-outputs th:first-child { width: 4rem; }
 .home-outputs td:nth-child(n + 3) { width: 9rem; }
 
@@ -576,3 +576,136 @@ div + .home-setting { border-top: 1px solid var(--home-line); }
 .home .home-wall .home-panel.trouble { border-color: var(--home-trouble); color: var(--home-trouble); }
 .home .home-wall .home-panel.waits { background: var(--home-page); color: var(--home-mute); }
 .home .home-wall .home-panel:focus-visible { outline-offset: -3px; z-index: 1; }
+
+/* ---- one look on every page ---- */
+
+/* FPP's Bootstrap build sizes headings and fields its own way, so the same class
+   came out at different sizes side by side. 1rem also keeps a phone from zooming
+   in on a field. */
+.home .h4 { font-size: 1.25rem; }
+.home .h6 { font-size: 0.875rem; font-weight: 600; }
+.home .form-control,
+.home .form-select { font-size: 1rem; min-height: 2.75rem; }
+
+/* The same line for every tab's title */
+.home-with-nav main header,
+.home-with-nav main [data-page] > h1 { padding-block: 0.5rem; }
+
+/* Picked nights stand out from buttons that are merely buttons */
+.home-days .btn[aria-pressed='true'] {
+	--bs-btn-bg: var(--home-accent);
+	--bs-btn-color: var(--home-on-accent);
+	--bs-btn-hover-bg: var(--home-accent);
+	--bs-btn-hover-color: var(--home-on-accent);
+}
+
+/* In a card of settings, in line with the rows around them */
+.home-ask { padding: 0.875rem 1rem; }
+.home-ask + .home-ask { border-top: 1px solid var(--home-line); }
+.home-ask #deviceRoleResult { margin-bottom: 0 !important; }
+
+/* Appearance and Device Role: the name on the left, the choice on the right */
+.home:not(.home-setup) :is(#appearance, #uiRoleRow) {
+	--bs-gutter-x: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+}
+.home:not(.home-setup) :is(#appearance, #uiRoleRow) > * { width: auto; }
+.home:not(.home-setup) #deviceRoleResult { margin-top: 0.5rem; }
+
+@media (max-width: 575.98px) {
+	/* Each port becomes a block: its number and prop, then its three numbers */
+	.home-outputs,
+	.home-outputs tbody { display: block; }
+	.home-outputs thead { display: none; }
+	.home-outputs tr {
+		display: grid;
+		grid-template-columns: 2rem repeat(3, minmax(0, 1fr));
+		gap: 0.5rem;
+		padding: 0.75rem;
+		border-bottom: 1px solid var(--home-line);
+	}
+	.home-outputs tr:last-child { border-bottom: 0; }
+	.home-outputs tr > * { width: auto !important; padding: 0; border: 0; }
+	.home-outputs td:nth-child(2) { grid-column: 2 / -1; }
+	.home-outputs td:nth-child(3) { grid-column-start: 2; }
+	.home-outputs td:nth-child(n + 3)::before {
+		content: attr(data-label);
+		color: var(--home-mute);
+		font-size: 0.75rem;
+		white-space: nowrap;
+	}
+	.home-outputs input[type='number'] { padding-inline: 0.5rem; appearance: textfield; }
+	.home-outputs input::-webkit-inner-spin-button { display: none; }
+}
+
+/* ---- first-time setup (initialSetup.php) ----
+   A classic page in the home pages' colors. Its menus and power buttons lead
+   nowhere until setup is done, so they stay out of the way. */
+
+.home-setup {
+	height: auto;
+	overflow: visible;
+}
+
+.home-setup :is(.header, #fppMenu, #footer, .helpLinkDiv) { display: none !important; }
+.home-setup .mainContainer { max-width: 56rem; margin-inline: auto; }
+.home-setup .pageContent {
+	box-shadow: none;
+	background: var(--home-panel);
+	border: 1px solid var(--home-line);
+	border-radius: 1rem;
+}
+[data-bs-theme] .home-setup #bodyWrapper,
+html:has(> .home-setup) { background: none; }
+.home-setup .tablePageHeader { align-items: center; row-gap: 0.5rem; margin-bottom: 1rem; }
+.home-setup :is(input[type='text'], input[type='password'], input[type='number'], input:not([type]), textarea) {
+	min-height: 2.75rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--home-edge) !important;
+	border-radius: 0.375rem;
+	background: var(--home-panel) !important;
+	color: var(--home-ink) !important;
+	font-size: 1rem;
+}
+.home-setup .settingsTable .row { row-gap: 0.25rem; margin-bottom: 0.75rem; }
+.home-setup .text-muted { color: var(--home-mute) !important; }
+
+.home-setup .buttons {
+	min-height: 2.75rem;
+	padding: 0.5rem 1rem;
+	border: 1px solid transparent;
+	border-radius: 0.625rem;
+	background: var(--home-raised);
+	color: var(--home-ink);
+}
+.home-setup .buttons:hover { background: var(--home-line); color: var(--home-ink); }
+.home-setup .buttons:is(.btn-primary, .btn-success),
+.home-setup .buttons:is(.btn-primary, .btn-success):hover {
+	background: var(--home-accent);
+	color: var(--home-on-accent);
+}
+
+.home-setup #setupSteps { display: flex; flex-wrap: nowrap; gap: 0.5rem; }
+.home-setup #setupSteps .nav-item { flex: 1; margin: 0; }
+.home-setup #setupSteps .nav-link {
+	padding: 0.5rem 0;
+	border: 0;
+	border-top: 4px solid var(--home-line);
+	border-radius: 0;
+	background: none;
+	color: var(--home-mute);
+	text-align: start;
+	white-space: nowrap;
+}
+@media (max-width: 575.98px) {
+	.home-setup #setupSteps .nav-link { font-size: 0.8125rem; }
+	.home-setup #setupSteps { gap: 0.25rem; }
+}
+.home-setup #setupSteps .nav-link.active {
+	border-color: var(--home-accent);
+	color: var(--home-ink);
+}

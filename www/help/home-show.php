@@ -5,7 +5,7 @@
 <ul>
     <li><b>Status</b>: what is playing, how long it stays on and what the schedule starts next. Warnings, and settings that need a restart or reboot, show up below it.</li>
     <li><b>Other controllers</b>: how many other devices this player has heard from in the last two hours. Opens <b>MultiSync</b>.</li>
-    <li><b>Setup</b>: every other page, with a search box. <b>Show advanced pages</b> adds the ones most shows never need. <b>Device Role</b> at the bottom changes what this device is for, and <b>Restart FPP</b>, <b>Reboot</b> and <b>Shut down</b> ask before they do anything.</li>
+    <li><b>Setup</b>: every other page, with a search box. <b>Show advanced pages</b> adds the ones most shows never need. <b>Appearance</b> at the bottom picks the dark or the light look for everyone who opens this player; <b>Automatic</b> follows each phone or computer. <b>Device Role</b> changes what this device is for, and <b>Restart FPP</b>, <b>Reboot</b> and <b>Shut down</b> ask before they do anything.</li>
 </ul>
 
 <h4>Tonight</h4>

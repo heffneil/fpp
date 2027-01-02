@@ -22,6 +22,7 @@
 <h4>Settings</h4>
 <ul>
     <li><b>Name</b>: what this controller is called on your network. <b>Change</b> opens the Network page.</li>
+    <li><b>Appearance</b>: the dark or the light look, for everyone who opens this device. <b>Automatic</b> follows each phone or computer.</li>
     <li><b>Device Role</b>: what this device is for.</li>
     <li><b>When a fuse trips</b>: whether FPP turns the port back on by itself, and how often it tries. Only shown when the board has fuses. This is the same setting as <b>eFuse Retry Count</b> in Settings, Input/Output.</li>
     <li><b>Network</b>, <b>Updates</b>, <b>Backup</b> and <b>Restart FPP</b>.</li>
