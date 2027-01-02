@@ -280,7 +280,6 @@ const playPressed = act(async () => {
 
 const DAY_BITS = [0x4000, 0x2000, 0x1000, 0x0800, 0x0400, 0x0200, 0x0100]; // Sunday first
 const DAY_SETS = { 7: 0x7f00, 8: 0x3e00, 9: 0x4100, 10: 0x2a00, 11: 0x1400, 12: 0x7c00, 13: 0x0300 };
-const SUN = { SunSet: 'sunset', SunRise: 'sunrise', Dusk: 'dusk', Dawn: 'dawn' };
 
 function daysOf (day) {
 	const d = num(day);
@@ -803,34 +802,6 @@ const addSongs = act(async () => {
 	fill();
 	count();
 });
-
-function choice (options, value) {
-	return el('select', { class: 'form-select form-select-lg', value }, options.map(([key, text]) => el('option', { value: key, selected: String(key) === String(value) }, text)));
-}
-
-// A start or end time: a clock time, or the sun with minutes before or after
-function timeField (label, time, offset) {
-	const sun = SUN[time] ? time : '';
-	const kind = choice([['', 'At a set time'], ['SunSet', 'Sunset'], ['Dusk', 'Dusk'], ['SunRise', 'Sunrise'], ['Dawn', 'Dawn']], sun);
-	const clock = el('input', { type: 'time', class: 'form-control form-control-lg mt-2', value: sun ? '17:00' : time.slice(0, 5).replace(/^24/, '00'), 'aria-label': label + ' time' });
-	const shift = el('input', { type: 'number', class: 'form-control mt-2', min: -720, max: 720, value: num(offset), 'aria-label': label + ', minutes after, or before with a minus' });
-	const help = el('small', { class: 'text-body-secondary' }, 'Minutes after it (use a minus for before)');
-	const sync = () => {
-		clock.classList.toggle('d-none', kind.value !== '');
-		shift.classList.toggle('d-none', kind.value === '');
-		help.classList.toggle('d-none', kind.value === '');
-	};
-	kind.addEventListener('change', sync);
-	sync();
-	return {
-		node: el('div', {}, field(label, kind, el('span', { class: 'fw-normal' }, clock, shift, help))),
-		read: end => {
-			if (kind.value) return [kind.value, Math.trunc(num(shift.value))];
-			if (!clock.value) throw new Error('Enter the ' + label.toLowerCase() + ' time.');
-			return [(end && clock.value === '00:00' ? '24:00' : clock.value) + ':00', 0];
-		}
-	};
-}
 
 function editShow (id) {
 	const isNew = id === undefined;

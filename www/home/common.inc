@@ -100,13 +100,16 @@ function HomeSetupGroups()
     return $setupGroups;
 }
 
-// Ends the <head>. $data: what the page's own script needs, in HOME.
-function HomeHead($script, $data)
+// Ends the <head>. $scripts: the page's own, in js/. $data: what they need, in HOME.
+function HomeHead($scripts, $data)
 {
     global $settings;
 
+    $things = array('show' => 'player', 'controller' => 'controller', 'matrix' => 'matrix', 'tuneto' => 'sign');
     $data += array(
         'role' => $settings['uiRole'],
+        'thing' => $things[$settings['uiRole']], // what the page calls this device
+        'mode' => $settings['fppMode'],
         'restartNeeded' => intval($settings['restartFlag']),
         'rebootNeeded' => intval($settings['rebootFlag']) && $settings['Platform'] != 'MacOS',
     );
@@ -122,7 +125,9 @@ function HomeHead($script, $data)
     <script>const HOME = <?= json_encode($data, JSON_HEX_TAG) ?>;</script>
     <script defer src="<?= VersionedAssetURL('js/fpp-device-role.js') ?>"></script>
     <script defer src="<?= VersionedAssetURL('js/home.js') ?>"></script>
-    <script defer src="<?= VersionedAssetURL($script) ?>"></script>
+    <? foreach ((array) $scripts as $script) { ?>
+        <script defer src="<?= VersionedAssetURL($script) ?>"></script>
+    <? } ?>
 </head>
     <?
 }
@@ -193,5 +198,76 @@ function HomePanels($withRole)
         </div>
     </dialog>
     <dialog id="dialog" class="home-dialog bg-body text-body border rounded p-0"></dialog>
+    <?
+}
+
+// ---- pages with a menu of their own; js/home-tabs.js does their work ----
+
+// $tabs: key => array(name, icon). $what: the role, under the device's name.
+function HomeNav($tabs, $what)
+{
+    global $settings;
+    ?>
+    <nav class="home-nav bg-body" aria-label="<?= $what ?>">
+        <div class="d-none d-lg-block px-2 pb-3">
+            <div class="fs-5 fw-bold text-truncate"><?= htmlspecialchars($settings['HostName']) ?></div>
+            <div class="text-body-secondary"><?= $what ?></div>
+        </div>
+        <? foreach ($tabs as $tab => list($name, $icon)) { ?>
+            <a class="btn" href="#<?= $tab ?>" data-tab="<?= $tab ?>"><i class="fas fa-fw fa-<?= $icon ?>" aria-hidden="true"></i> <?= $name ?></a>
+        <? } ?>
+        <button type="button" id="openSetup" class="btn mt-auto d-none d-lg-inline-flex" data-setup><i class="fas fa-fw fa-sliders" aria-hidden="true"></i> All FPP pages</button>
+    </nav>
+    <?
+}
+
+// The songs of the show, and which of them this device has
+function HomeSequencesPage()
+{
+    ?>
+            <div data-page="sequences" class="d-none d-flex flex-column gap-3">
+                <header>
+                    <h1 class="h3 fw-bold mb-0">Sequences</h1>
+                    <p id="sequenceSay" class="mb-0 text-body-secondary">Loading</p>
+                </header>
+                <div id="sequences" class="d-flex flex-column gap-3"></div>
+                <div><a class="btn btn-secondary" href="filemanager.php">Open the File Manager</a></div>
+            </div>
+    <?
+}
+
+// $thing: what the page calls this device. $extra prints more rows of the first card.
+function HomeSettingsPage($thing, $extra = null)
+{
+    global $settings;
+    ?>
+            <div data-page="settings" class="d-none d-flex flex-column gap-3">
+                <h1 class="h3 fw-bold mb-0">Settings</h1>
+                <section class="home-settings card" aria-label="This device">
+                    <div class="home-setting">
+                        <div><b>Name</b><small><?= htmlspecialchars($settings['HostName']) ?></small></div>
+                        <a class="btn btn-secondary" href="networkconfig.php">Change</a>
+                    </div>
+                    <div class="p-3 border-top"><? PrintDeviceRole(); ?></div>
+                    <? if ($extra) { $extra(); } ?>
+                </section>
+                <section class="home-settings card" aria-label="More">
+                    <? foreach (array(
+                        array('networkconfig.php', 'Network', "Wi-Fi, wired and the address of this $thing.", 'Open'),
+                        array('about.php', 'Updates', 'See which FPP version this is, and install a newer one.', 'Open'),
+                        array('backup.php', 'Backup', 'Save this setup, or restore an earlier one.', 'Open'),
+                    ) as list($href, $name, $what, $verb)) { ?>
+                        <div class="home-setting">
+                            <div><b><?= $name ?></b><small><?= $what ?></small></div>
+                            <a class="btn btn-secondary" href="<?= $href ?>" aria-label="<?= $verb . ' ' . $name ?>"><?= $verb ?></a>
+                        </div>
+                    <? } ?>
+                    <div class="home-setting">
+                        <div><b>Restart FPP</b><small>The lights on this <?= $thing ?> go dark for a few seconds.</small></div>
+                        <button type="button" class="btn btn-secondary" data-power="restart">Restart</button>
+                    </div>
+                </section>
+                <div class="d-lg-none"><button type="button" class="btn btn-secondary" data-setup>All FPP pages</button></div>
+            </div>
     <?
 }

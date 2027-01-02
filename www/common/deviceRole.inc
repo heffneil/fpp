@@ -3,7 +3,7 @@
 // Settings > UI and by the Show player page's Setup panel. The role decides the
 // FPP mode: js/fpp-device-role.js turns the answers into settings.
 //
-// Nothing stores whether a Tune-to is part of a show: fppMode already says so
+// Nothing stores whether a Tune-to is standalone: fppMode already says so
 // (Remote follows a show player, Player runs by itself).
 
 // $ask: start with nothing chosen unless the role was answered before. Without
@@ -37,9 +37,9 @@ function PrintDeviceRole($ask = false)
             </div>
         </div>
         <div class="row d-none" id="tuneToPartRow">
-            <div class="<?= $label ?>"><div class="description" id="tuneToPartLabel"><? PrintIcon(0); ?>Is it part of a show?</div></div>
+            <div class="<?= $label ?>"><div class="description" id="tuneToPartLabel"><? PrintIcon(0); ?>How does this sign run?</div></div>
             <div class="printSettingFieldCol col-md" role="radiogroup" aria-labelledby="tuneToPartLabel">
-                <? foreach (array('remote' => 'Yes, it plays in sync with the show player', 'player' => 'No, it runs its own sequences') as $value => $text) { ?>
+                <? foreach (array('player' => 'Standalone: it runs its own sequences', 'remote' => 'Remote: it plays in sync with the show player') as $value => $text) { ?>
                     <label class="d-flex align-items-center gap-2 py-1">
                         <input type="radio" class="form-check-input mt-0 flex-shrink-0" name="tuneToPart" value="<?= $value ?>" <?= $role === 'tuneto' && $mode === $value ? 'checked' : '' ?>>
                         <?= $text ?>

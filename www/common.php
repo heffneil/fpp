@@ -236,11 +236,11 @@ function MissingSetupSettings()
 function RoleHomePage()
 {
     global $settings;
-    // The FPP mode each page is made for. In the other mode, and for a role
+    // The FPP modes each page is made for. In another mode, and for a role
     // without a page of its own, the Status page is the home page.
-    $modes = array('show' => 'player', 'controller' => 'remote');
+    $modes = array('show' => array('player'), 'matrix' => array('remote'), 'controller' => array('remote'), 'tuneto' => array('player', 'remote'));
     $role = $settings['uiRole'] ?? '';
-    if (!is_string($role) || !isset($modes[$role]) || ($settings['fppMode'] ?? '') !== $modes[$role]) {
+    if (!is_string($role) || !isset($modes[$role]) || !in_array($settings['fppMode'] ?? '', $modes[$role], true)) {
         return null;
     }
     return __DIR__ . '/home/' . $role . '.php';

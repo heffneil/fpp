@@ -1,7 +1,8 @@
 /*
  * The Controller home page (home/controller.php): every pixel port with what it
  * drives and how it is doing, and a test for one port at a time.  Plain
- * JavaScript against the FPP API; js/home.js has what every home page needs.
+ * JavaScript against the FPP API; js/home.js and js/home-tabs.js have what it
+ * shares with the other home pages.
  *
  * A port only reports what its board can measure: "ma" needs a current sensor,
  * "status" an eFuse and "enabled" an enable pin, and many boards have none of
@@ -10,7 +11,6 @@
 'use strict';
 
 const LETTERS = ['', 'B', 'C', 'D', 'E', 'F'];
-const TABS = ['ports', 'outputs', 'sequences', 'settings'];
 // name, what a 3-channel and a 4-channel string is sent
 const COLORS = [['Red', '#FF0000', '#FF000000'], ['Green', '#00FF00', '#00FF0000'], ['Blue', '#0000FF', '#0000FF00'], ['White', '#FFFFFF', '#000000FF']];
 // Fewer pixels off than this is within what counting by current can tell
@@ -25,13 +25,10 @@ const S = {
 	ports: [],
 	selected: '',
 	picked: false, // by hand
-	show: null, // api/sequences/show
-	local: [], // the sequences this device has
+	show: null, // these two: js/home-tabs.js
+	local: [],
 	counting: false
 };
-
-const plural = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many || one + 's');
-const songName = file => String(file || '').replace(/\.fseq$/i, '');
 
 // ---- what is on each port ------------------------------------------------------
 
@@ -149,14 +146,7 @@ function drawHeadline () {
 	else if (used.every(p => p.live.status === true)) head = used.length === 1 ? 'The port is working' : 'All ' + used.length + ' ports are working';
 	else head = plural(used.length, 'port') + ' in use';
 
-	const from = S.sync.masterHostname || S.sync.masterIP || '';
-	const song = s && (songName(s.sequence_filename) || String(s.media_filename || '').replace(/\.[^.]+$/, ''));
-	let sub;
-	if (S.otherMode) sub = 'This device was changed to follow a show player. That starts after FPP restarts.';
-	else if (!s) sub = S.lost > 3 ? 'It may be starting up. This page keeps trying.' : '';
-	else if (song) sub = (from ? 'In sync with ' + from + ', playing ' : 'Playing ') + song;
-	else if (from) sub = 'Following ' + from + '. Nothing is playing.';
-	else sub = 'Waiting to hear from a show player.';
+	const sub = doing();
 	if (!changed('head', [head, sub])) return;
 	$('headline').textContent = head;
 	$('subline').textContent = sub;
@@ -377,38 +367,6 @@ const saveOutputs = act(async () => {
 	toast('Outputs saved');
 });
 
-// ---- Sequences ----------------------------------------------------------------------------------
-
-async function loadSequences () {
-	const [show, local] = await Promise.all([api('sequences/show'), api('sequence')]);
-	S.show = show;
-	S.local = Array.isArray(local) ? local.map(String) : [];
-	drawSequences();
-	draw();
-}
-
-function drawSequences () {
-	const show = S.show;
-	if (!show) return;
-	const playing = S.status ? songName(S.status.sequence_filename) : '';
-	if (!changed('sequences', [show, S.local, playing])) return;
-	const who = show.player ? show.player.hostname || show.player.address : '';
-	const missing = show.sequences.filter(q => !q.here).length;
-	const total = show.sequences.length;
-	$('sequenceSay').textContent = show.reason === 'no-player' ? 'This controller hasn’t heard from a show player yet, so it can’t tell which songs it needs.'
-		: show.reason ? 'The song list of ' + who + ' can’t be read. It may be off, or ask for a password.'
-			: !total ? who + ' has no sequences in its playlists.'
-				: missing ? plural(missing, 'song') + ' of the ' + total + ' that ' + who + ' plays ' + (missing === 1 ? 'is' : 'are') + ' missing here. Send ' + (missing === 1 ? 'it' : 'them') + ' from xLights with FPP Connect.'
-					: 'Every song that ' + who + ' plays is on this controller.';
-	const list = (name, rows) => rows.length ? el('section', { class: 'card', 'aria-label': name }, el('h2', { class: 'fs-6 fw-bold px-3 pt-3 mb-2' }, name), el('ul', { class: 'list-unstyled mb-0' }, rows.map(([song, say, kind]) => el('li', { class: 'd-flex align-items-center gap-3 px-3 py-2 border-top' }, el('span', { class: 'flex-grow-1 home-shrink text-break' }, song), say ? el('span', { class: 'home-pill text-' + kind }, say) : '')))) : '';
-	const sorted = show.sequences.slice().sort((a, b) => a.here - b.here || a.name.localeCompare(b.name));
-	const needed = new Set(show.sequences.map(q => q.name));
-	$('sequences').replaceChildren(...[
-		list('In the show', sorted.map(q => [q.name, q.here ? (q.name === playing ? 'Playing' : 'Ready') : 'Missing here', q.here ? (q.name === playing ? 'primary' : 'body-secondary') : 'danger'])),
-		list(total ? 'Also on this controller' : 'On this controller', S.local.filter(n => !needed.has(n)).map(n => [n, n === playing ? 'Playing' : '', 'primary']))
-	].filter(Boolean));
-}
-
 // ---- keeping up with the controller ----------------------------------------------------------------
 
 let pollTimer = 0;
@@ -439,20 +397,6 @@ async function poll () {
 	if (!document.hidden) pollTimer = setTimeout(poll, S.status ? 1000 : 3000);
 }
 
-const load = (...work) => Promise.allSettled(work.map(w => w())).then(draw);
-
-function openTab () {
-	const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ports';
-	document.querySelectorAll('[data-page]').forEach(p => p.classList.toggle('d-none', p.dataset.page !== tab));
-	document.querySelectorAll('[data-tab]').forEach(a => {
-		if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
-		else a.removeAttribute('aria-current');
-	});
-	document.querySelector('main').scrollTop = 0;
-	if (tab === 'sequences') load(loadSequences);
-}
-
-window.addEventListener('hashchange', openTab);
 window.addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => {
 	if (document.hidden) return;

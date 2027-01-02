@@ -67,7 +67,7 @@ function act (work) {
 		try {
 			await work();
 		} catch (e) {
-			toast(e instanceof TypeError ? HOME.role === 'show' ? 'This player isn’t answering.' : 'This controller isn’t answering.' : e.message);
+			toast(e instanceof TypeError ? 'This ' + HOME.thing + ' isn’t answering.' : e.message);
 		}
 	};
 }
@@ -124,7 +124,7 @@ function openDialog (title, body, buttons, submit, kind) {
 			await submit[1]();
 			box.close();
 		} catch (x) {
-			wrong.textContent = x instanceof TypeError ? HOME.role === 'show' ? 'This player isn’t answering.' : 'This controller isn’t answering.' : x.message;
+			wrong.textContent = x instanceof TypeError ? 'This ' + HOME.thing + ' isn’t answering.' : x.message;
 			wrong.classList.remove('d-none');
 		}
 		go.disabled = false;
@@ -146,6 +146,36 @@ function ask (title, text, verb, work, kind) {
 
 function field (label, control, help) {
 	return el('label', { class: 'd-block fw-semibold mb-3' }, label, el('span', { class: 'd-block mt-1 fw-normal' }, control), help || '');
+}
+
+const SUN = { SunSet: 'sunset', SunRise: 'sunrise', Dusk: 'dusk', Dawn: 'dawn' };
+
+function choice (options, value) {
+	return el('select', { class: 'form-select form-select-lg', value }, options.map(([key, text]) => el('option', { value: key, selected: String(key) === String(value) }, text)));
+}
+
+// A start or end time: a clock time, or the sun with minutes before or after
+function timeField (label, time, offset) {
+	const sun = SUN[time] ? time : '';
+	const kind = choice([['', 'At a set time'], ['SunSet', 'Sunset'], ['Dusk', 'Dusk'], ['SunRise', 'Sunrise'], ['Dawn', 'Dawn']], sun);
+	const clock = el('input', { type: 'time', class: 'form-control form-control-lg mt-2', value: sun ? '17:00' : time.slice(0, 5).replace(/^24/, '00'), 'aria-label': label + ' time' });
+	const shift = el('input', { type: 'number', class: 'form-control mt-2', min: -720, max: 720, value: num(offset), 'aria-label': label + ', minutes after, or before with a minus' });
+	const help = el('small', { class: 'text-body-secondary' }, 'Minutes after it (use a minus for before)');
+	const sync = () => {
+		clock.classList.toggle('d-none', kind.value !== '');
+		shift.classList.toggle('d-none', kind.value === '');
+		help.classList.toggle('d-none', kind.value === '');
+	};
+	kind.addEventListener('change', sync);
+	sync();
+	return {
+		node: el('div', {}, field(label, kind, el('span', { class: 'fw-normal' }, clock, shift, help))),
+		read: end => {
+			if (kind.value) return [kind.value, Math.trunc(num(shift.value))];
+			if (!clock.value) throw new Error('Enter the ' + label.toLowerCase() + ' time.');
+			return [(end && clock.value === '00:00' ? '24:00' : clock.value) + ':00', 0];
+		}
+	};
 }
 
 // ---- notices and the Setup panel -----------------------------------------------------------

@@ -4,17 +4,18 @@
     <?
 
     //Get Cape Information
-    $panelCapes = array();
-    $panelCapes = readPanelCapes($mediaDirectory . "/tmp/panels/", $panelCapes);
-    $panelCapesHaveSel4 = false;
-    $panelCapesDriver = "";
-    $panelCapesName = "";
+    require_once __DIR__ . '/common/ledPanels.inc';
+    $panelHardware = LEDPanelHardware();
+    $panelCapes = $panelHardware['capes'];
+    $panelCapesHaveSel4 = $panelHardware['sel4'];
+    $panelCapesDriver = $panelHardware['driver'];
+    $panelCapesName = $panelHardware['name'];
 
     //set default values
     $LEDPanelDefaults = [];
     $LEDPanelDefaults["LEDPanelsEnabled"] = 1;
-    $LEDPanelDefaults["LEDPanelOutputs"] = 24;
-    $LEDPanelDefaults["LEDPanelsPanelsPerOutput"] = 24;
+    $LEDPanelDefaults["LEDPanelOutputs"] = $panelHardware['outputs'];
+    $LEDPanelDefaults["LEDPanelsPanelsPerOutput"] = $panelHardware['perOutput'];
     $LEDPanelDefaults["LEDPanelWidth"] = 32;
     $LEDPanelDefaults["LEDPanelHeight"] = 16;
     $LEDPanelDefaults["LEDPanelScan"] = 8;
@@ -25,8 +26,8 @@
     $LEDPanelDefaults["LEDPanelCols"] = 2;
     $LEDPanelDefaults["LEDPanelRows"] = 2;
     $LEDPanelDefaults["LEDPanelsWiringPinout"] = "regular";
-    $LEDPanelDefaults["gpioSlowdown"] = 0;
-    $LEDPanelDefaults["brightness"] = 100;
+    $LEDPanelDefaults["gpioSlowdown"] = $panelHardware['gpioSlowdown'];
+    $LEDPanelDefaults["brightness"] = $panelHardware['brightness'];
     $LEDPanelDefaults["LEDPanelsOutputCPUPWM"] = 0;
     $LEDPanelDefaults['LEDPanelType'] = 0;
     $LEDPanelDefaults['invertedData'] = 0; // Default to no inversion - Top Left
@@ -42,49 +43,9 @@
     if (count($panelCapes) == 1) {
         echo "var KNOWN_PANEL_CAPE = " . JsonForScript($panelCapes[0]) . ";";
         $panelCapes[0] = json_decode($panelCapes[0], true);
-        if (isset($panelCapes[0]["controls"]["sel4"])) {
-            $panelCapesHaveSel4 = true;
-        }
-        if (isset($panelCapes[0]["driver"])) {
-            $panelCapesDriver = $panelCapes[0]["driver"];
-        }
-        if (isset($panelCapes[0]["name"])) {
-            $panelCapesName = $panelCapes[0]["name"];
-        }
     } else {
         echo "// NO KNOWN_PANEL_CAPE";
     }
-
-    if ($settings['BeaglePlatform']) {
-        $LEDPanelDefaults["LEDPanelsPanelsPerOutput"] = 16;
-        if (count($panelCapes) == 1) {
-            $LEDPanelDefaults["LEDPanelOutputs"] = count($panelCapes[0]["outputs"]);
-        } else if (strpos($settings['SubPlatform'], 'Green Wireless') !== false) {
-            $LEDPanelDefaults["LEDPanelOutputs"] = 5;
-        } else if (strpos($settings['SubPlatform'], 'PocketBeagle') !== false) {
-            $LEDPanelDefaults["LEDPanelOutputs"] = 6;
-        } else {
-            $LEDPanelDefaults["LEDPanelOutputs"] = 8;
-        }
-    }
-
-    if ($settings['Platform'] == "Raspberry Pi") {
-        $LEDPanelDefaults["brightness"] = 100;
-    } else {
-        $LEDPanelDefaults["brightness"] = 10;
-    }
-
-    if ($settings['Platform'] == "Raspberry Pi") {
-        // SubPlatform is the full device-tree model ("Raspberry Pi 4 Model B
-        // Rev 1.4"); the older and Zero models keep the default of 0
-        foreach (array("Raspberry Pi 5 ", "Raspberry Pi 4 ", "Raspberry Pi 3 ") as $model) {
-            if (strpos($settings['SubPlatform'] . " ", $model) === 0) {
-                $LEDPanelDefaults["gpioSlowdown"] = 1;
-            }
-        }
-    }
-
-
 
     $LEDPanelDefaults["maxLEDPanels"] = $LEDPanelDefaults["LEDPanelOutputs"] * $LEDPanelDefaults["LEDPanelsPanelsPerOutput"];
     $LEDPanelDefaults["maxLEDPanels"] = 96; // Override to allow different panel configs using ColorLight cards
@@ -244,27 +205,6 @@
     }
     // Unset reference to avoid side effects
     unset($matrix);
-
-    function readPanelCapes($cd, $panelCapes)
-    {
-        if (is_dir($cd)) {
-            if ($dh = opendir($cd)) {
-                while (($file = readdir($dh)) !== false) {
-                    $string = "";
-                    if (substr($file, 0, 1) == '.') {
-                        $string = "";
-                    } else {
-                        $string = file_get_contents($cd . $file);
-                    }
-                    if ($string != "") {
-                        $panelCapes[] = $string;
-                    }
-                }
-                closedir($dh);
-            }
-        }
-        return $panelCapes;
-    }
 
     function readMatrixArrayValue($panelMatrixID, $key)
     {
@@ -2717,53 +2657,9 @@
 
         html += "<select class='form-select LEDPanelsSize' onchange='LEDPanelsSizeChanged(GetCurrentActiveMatrixPanelID());'>"
 
-        <? if ($settings['BeaglePlatform']) { ?>
-            html += "<option value='32x16x8'>32x16 1/8 Scan</option>"
-            html += "<option value='32x16x4'>32x16 1/4 Scan</option>"
-            <? if (strpos($settings['SubPlatform'], 'PocketBeagle2') !== false) { ?>
-                html += "<option value='32x16x2'>32x16 1/2 Scan</option>"
-            <? } else { ?>
-                html += "<option value='32x16x4x1'>32x16 1/4 Scan ABCD</option>"
-                html += "<option value='32x16x2'>32x16 1/2 Scan A</option>"
-                html += "<option value='32x16x2x1'>32x16 1/2 Scan AB</option>"
-            <? } ?>
-            html += "<option value='32x32x16'>32x32 1/16 Scan</option>"
-            html += "<option value='32x32x8'>32x32 1/8 Scan</option>"
-            html += "<option value='64x32x16'>64x32 1/16 Scan</option>"
-            html += "<option value='64x32x8'>64x32 1/8 Scan</option>"
-            html += "<option value='64x64x16'>64x64 1/16 Scan</option>"
-            <? if ($panelCapesHaveSel4) { ?>
-                html += "<option value='64x64x32'>64x64 1/32 Scan</option>"
-                html += "<option value='128x64x16'>128x64 1/16 Scan</option>"
-                html += "<option value='128x64x32'>128x64 1/32 Scan</option>"
-                // full height panels: every row has its own scan address, so
-                // they need a Panel Data Layout other than Standard
-                html += "<option value='64x64x64'>64x64 1/64 Scan</option>"
-                html += "<option value='128x64x64'>128x64 1/64 Scan</option>"
-            <? } ?>
-            html += "<option value='40x20x5'>40x20 1/5 Scan</option>"
-            html += "<option value='80x40x10'>80x40 1/10 Scan</option>"
-            <? if ($panelCapesHaveSel4) { ?>
-                html += "<option value='80x40x20'>80x40 1/20 Scan</option>"
-            <? } ?>
-        <? } else { ?>
-            html += "<option value='32x16x8'>32x16 1/8 Scan</option>"
-            html += "<option value='32x16x4'>32x16 1/4 Scan</option>"
-            html += "<option value='32x16x2'>32x16 1/2 Scan</option>"
-            html += "<option value='32x32x16'>32x32 1/16 Scan</option>"
-            html += "<option value='32x32x8'>32x32 1/8 Scan</option>"
-            html += "<option value='64x32x16'>64x32 1/16 Scan</option>"
-            html += "<option value='64x32x8'>64x32 1/8 Scan</option>"
-            html += "<option value='64x64x8'>64x64 1/8 Scan</option>"
-            html += "<option value='64x64x32'>64x64 1/32 Scan</option>"
-            if ($(`#panelMatrix${panelMatrixID}` + " .LEDPanelsConnectionSelect").val() === 'ColorLight5a75') {
-                html += "<option value='48x48x6'>48x48 1/6 Scan</option>"
-                html += "<option value='80x40x10'>80x40 1/10 Scan</option>"
-                html += "<option value='80x40x20'>80x40 1/20 Scan</option>"
-            }
-            html += "<option value='128x64x16'>128x64 1/16 Scan</option>"
-            html += "<option value='128x64x32'>128x64 1/32 Scan</option>"
-        <? } ?>
+        const colorLight = $(`#panelMatrix${panelMatrixID} .LEDPanelsConnectionSelect`).val() === 'ColorLight5a75';
+        const sizes = colorLight ? <?= json_encode(LEDPanelSizes($panelHardware, true)) ?> : <?= json_encode(LEDPanelSizes($panelHardware, false)) ?>;
+        Object.entries(sizes).forEach(([size, name]) => { html += `<option value='${size}'>${name}</option>`; });
 
         html += "</select>"
 
@@ -3828,12 +3724,9 @@
                         <b>Wiring Pinout:</b>
                         <select class='form-select LEDPanelsWiringPinout'>
                             <? if ($settings['Platform'] == "Raspberry Pi") { ?>
-                                <option value='regular'>Standard</option>
-                                <option value='adafruit-hat'>Adafruit</option>
-                                <option value='adafruit-hat-pwm'>Adafruit PWM</option>
-                                <option value='regular-pi1'>Standard Pi1</option>
-                                <option value='classic'>Classic</option>
-                                <option value='classic-pi1'>Classic Pi1</option>
+                                <? foreach (LEDPanelPiPinouts() as $pinout => $pinoutName) { ?>
+                                    <option value='<?= $pinout ?>'><?= $pinoutName ?></option>
+                                <? } ?>
                             <? } else if ($settings['BeaglePlatform']) {
                                 if (strpos($settings['SubPlatform'], 'Green Wireless') !== false) { ?>
                                         <option value='v2'>v2.x</option>

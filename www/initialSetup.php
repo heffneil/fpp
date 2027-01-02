@@ -653,7 +653,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['restoreFile'])) {
             if (n === 2) {
                 if (!DeviceRole.answer()) {
                     alert($('#uiRole').val() === '' ? 'Please choose what this device is for.' :
-                        'Please choose whether this tune-to is part of a show.');
+                        'Please choose whether this tune-to is standalone or a remote.');
                     return false;
                 }
                 var host = $('#HostName').val();

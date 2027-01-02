@@ -10,7 +10,8 @@ require_once __DIR__ . '/common.inc';
 if (HomeNeedsSetup()) {
     return;
 }
-HomeHead('js/controller.js', array(
+HomeHead(array('js/home-tabs.js', 'js/controller.js'), array(
+    'tabs' => array('ports', 'outputs', 'sequences', 'settings'),
     'help' => 'help/home-controller.php',
     'outputFile' => $settings['BeaglePlatform'] ? 'co-bbbStrings' : 'co-pixelStrings',
     'fahrenheit' => ($settings['temperatureInF'] ?? '0') == '1',
@@ -61,23 +62,8 @@ $tabs = array(
                 <div><a class="btn btn-secondary" href="channeloutputs.php">Color order, gamma and grouping</a></div>
             </form>
 
-            <div data-page="sequences" class="d-none d-flex flex-column gap-3">
-                <header>
-                    <h1 class="h3 fw-bold mb-0">Sequences</h1>
-                    <p id="sequenceSay" class="mb-0 text-body-secondary">Loading</p>
-                </header>
-                <div id="sequences" class="d-flex flex-column gap-3"></div>
-                <div><a class="btn btn-secondary" href="filemanager.php">Open the File Manager</a></div>
-            </div>
-
-            <div data-page="settings" class="d-none d-flex flex-column gap-3">
-                <h1 class="h3 fw-bold mb-0">Settings</h1>
-                <section class="home-settings card" aria-label="This controller">
-                    <div class="home-setting">
-                        <div><b>Name</b><small><?= htmlspecialchars($settings['HostName']) ?></small></div>
-                        <a class="btn btn-secondary" href="networkconfig.php">Change</a>
-                    </div>
-                    <div class="p-3 border-top"><? PrintDeviceRole(); ?></div>
+            <? HomeSequencesPage();
+            HomeSettingsPage('controller', function () { ?>
                     <div id="retryRow" class="home-setting d-none">
                         <div><label for="retries">When a fuse trips</label><small>Turning the port back on by itself helps with brief surges. A real short trips it again.</small></div>
                         <select id="retries" class="form-select form-select-lg w-auto">
@@ -86,38 +72,11 @@ $tabs = array(
                             <option value="3">Try 3 times</option>
                         </select>
                     </div>
-                </section>
-                <section class="home-settings card" aria-label="More">
-                    <? foreach (array(
-                        array('networkconfig.php', 'Network', 'Wi-Fi, wired and the address of this controller.', 'Open'),
-                        array('about.php', 'Updates', 'See which FPP version this is, and install a newer one.', 'Open'),
-                        array('backup.php', 'Backup', 'Save this setup, or restore an earlier one.', 'Open'),
-                    ) as list($href, $name, $what, $verb)) { ?>
-                        <div class="home-setting">
-                            <div><b><?= $name ?></b><small><?= $what ?></small></div>
-                            <a class="btn btn-secondary" href="<?= $href ?>" aria-label="<?= $verb . ' ' . $name ?>"><?= $verb ?></a>
-                        </div>
-                    <? } ?>
-                    <div class="home-setting">
-                        <div><b>Restart FPP</b><small>The lights on this controller go dark for a few seconds.</small></div>
-                        <button type="button" class="btn btn-secondary" data-power="restart">Restart</button>
-                    </div>
-                </section>
-                <div class="d-lg-none"><button type="button" class="btn btn-secondary" data-setup>All FPP pages</button></div>
-            </div>
+            <? }); ?>
         </main>
     </div>
 
-    <nav class="home-nav bg-body" aria-label="Controller">
-        <div class="d-none d-lg-block px-2 pb-3">
-            <div class="fs-5 fw-bold text-truncate"><?= htmlspecialchars($settings['HostName']) ?></div>
-            <div class="text-body-secondary">Controller</div>
-        </div>
-        <? foreach ($tabs as $tab => list($name, $icon)) { ?>
-            <a class="btn" href="#<?= $tab ?>" data-tab="<?= $tab ?>"><i class="fas fa-fw fa-<?= $icon ?>" aria-hidden="true"></i> <?= $name ?></a>
-        <? } ?>
-        <button type="button" id="openSetup" class="btn mt-auto d-none d-lg-inline-flex" data-setup><i class="fas fa-fw fa-sliders" aria-hidden="true"></i> All FPP pages</button>
-    </nav>
+    <? HomeNav($tabs, 'Controller'); ?>
 
     <? HomePanels(false); ?>
     <noscript>This page needs JavaScript.</noscript>
